@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type CSSProperties } from 'react';
 
-import { cn } from '@/lib/cn';
+import { cn, cnOver, yieldTo } from '@/lib/cn';
 
 export interface SkeletonProps {
     className?: string;
@@ -28,7 +28,7 @@ export function Skeleton({ className, style, delay = 200, rounded = 'md' }: Skel
     return (
         <span
             aria-hidden
-            className={cn('block', visible ? 'skeleton' : 'opacity-0', ROUNDED[rounded], className)}
+            className={cn(yieldTo(cn('block', ROUNDED[rounded]), className), visible ? 'skeleton' : 'opacity-0', className)}
             style={style}
         />
     );
@@ -37,7 +37,7 @@ export function Skeleton({ className, style, delay = 200, rounded = 'md' }: Skel
 /** Lines of text-shaped skeleton bars; the last line is shorter. */
 export function SkeletonText({ lines = 2, className, delay }: { lines?: number; className?: string; delay?: number }) {
     return (
-        <span className={cn('flex flex-col gap-2', className)} aria-hidden>
+        <span className={cnOver(['flex flex-col gap-2'], className)} aria-hidden>
             {Array.from({ length: lines }, (_, i) => (
                 <Skeleton key={i} delay={delay} className={cn('h-3', i === lines - 1 && lines > 1 ? 'w-2/3' : 'w-full')} />
             ))}

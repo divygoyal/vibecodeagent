@@ -8,9 +8,9 @@ import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
 import { barSize, LINE_SIZE, type ChartSpec } from './chartSpec';
 
-const INK = '#171a20';
-const MUTED = '#636b78';
-const GRID = '#e7eaee';
+const INK = '#0f1012';
+const MUTED = '#5c6168';
+const GRID = '#e6e8e2';
 const S = 2;
 
 type EmailFont = { name: string; data: ArrayBuffer; weight: 400 | 700; style: 'normal' };

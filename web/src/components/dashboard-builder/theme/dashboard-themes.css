@@ -127,8 +127,10 @@
 
 /* 4. Fonts. Source Serif 4 is declared once (lib/builder/fonts.ts, preload off): 0 bytes unless used. */
 [data-dash-font="system"] { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+/* The app sets its display face on heading classes (styles/tokens.css, base layer); a system-font dashboard keeps one face. */
+[data-dash-font="system"] :is([class*="text-display"], [class*="text-heading"], [class~="text-title"], [class~="md:text-title"], [class~="sm:text-title"]) { font-family: inherit; }
 [data-dash-font="serif-headings"] { --tc-dash-font-heading: var(--font-source-serif), Georgia, "Times New Roman", serif; }
-[data-dash-font="mono-numbers"] { --tc-dash-font-num: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace; }
+[data-dash-font="mono-numbers"] { --tc-dash-font-num: var(--font-jetbrains), ui-monospace, "SF Mono", Menlo, monospace; }
 [data-dash-font="serif-headings"] :is(h1, h2, h3) { font-family: var(--tc-dash-font-heading); letter-spacing: -0.01em; font-weight: 600; }
 [data-dash-font="mono-numbers"] :is(.text-stat, .text-stat-lg, .tabular-nums) { font-family: var(--tc-dash-font-num); letter-spacing: -0.02em; }
 
@@ -209,7 +211,7 @@
   --tc-canvas:#fff; --tc-surface:#fff; --tc-surface-raised:#fff; --tc-surface-sunken:#f7f8f9; --tc-subtle:#f1f3f5; --tc-subtle-strong:#e6e9ec;
   --tc-border-subtle:#e4e7ec; --tc-border:#c9ced6; --tc-border-strong:#9aa3af;
   --tc-fg:#111; --tc-fg-secondary:#444b55; --tc-fg-muted:#575e69; --tc-fg-faint:#7b8390;
-  --tc-brand:#0d3a2c; --tc-brand-hover:#0e4b39; --tc-brand-fg:#fff; --tc-brand-text:#125e47; --tc-brand-soft:#f1f3f2; --tc-brand-soft-fg:#0d3a2c; --tc-focus:#157459;
+  --tc-brand:#111; --tc-brand-hover:#2a2d32; --tc-brand-fg:#fff; --tc-brand-text:#3a5a00; --tc-brand-soft:#f1f3f2; --tc-brand-soft-fg:#111; --tc-focus:#4a7300;
   --tc-shadow-card:none; --tc-chart-grid:#e4e7ec; --tc-chart-axis:#c9ced6; --tc-chart-tick:#575e69; --tc-chart-cursor:#9aa3af;
   color-scheme: light;
 }

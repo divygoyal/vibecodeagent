@@ -2,7 +2,8 @@
 
 import { useCallback, useState } from 'react';
 
-import { cn } from '@/lib/cn';
+import { cn, cnOver } from '@/lib/cn';
+import { DemoLogo, isDemoHost } from './DemoLogo';
 
 export type FaviconSize = 16 | 20 | 24 | 32 | 64;
 
@@ -31,7 +32,9 @@ const RADIUS: Record<FaviconSize, string> = {
 
 /**
  * Site icon through our proxy (/api/favicon, cached 7 days). Falls back to a
- * grey letter tile, never a colourful one (DESIGN 2.8, 3.19).
+ * grey letter tile, never a colourful one (DESIGN 2.8, 3.19). A demo site (a
+ * reserved `.example` host) has no icon to fetch: it shows its drawn logo
+ * (ui/DemoLogo) instead of a letter, so the demo reads like real sites.
  */
 export function Favicon({ host, size = 20, className }: FaviconProps) {
     const h = cleanHost(host);
@@ -47,7 +50,8 @@ export function Favicon({ host, size = 20, className }: FaviconProps) {
             window.requestAnimationFrame(() => setFailedFor(key));
         }
     }, [h]);
-    const box = cn('inline-flex shrink-0 items-center justify-center overflow-hidden', RADIUS[size], className);
+    const box = cnOver(['inline-flex shrink-0 items-center justify-center overflow-hidden', RADIUS[size]], className);
+    if (h && isDemoHost(h)) return <DemoLogo host={h} size={size} className={cn('shrink-0', className)} />;
     if (!h || failed || noIcon) {
         return (
             <span

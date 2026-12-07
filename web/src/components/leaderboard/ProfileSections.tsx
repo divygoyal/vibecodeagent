@@ -5,11 +5,13 @@ import { Badge } from '@/components/ui/Badge';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Favicon } from '@/components/ui/Favicon';
 import { BarList } from '@/components/charts/BarList';
+import { TileSpark } from '@/components/charts/TileSpark';
 import { billingPeriodSuffix, formatCents } from '@/lib/adSlots';
+import { cn } from '@/lib/cn';
 import { fmtDay, fmtFull } from '@/lib/format';
-import { OPEN_TO_OPTIONS, profilePath, RANGE_PREV_NAMES } from '@/lib/leaderboard/constants';
+import { CATEGORY_LABELS, OPEN_TO_OPTIONS, profilePath, RANGE_PREV_NAMES } from '@/lib/leaderboard/constants';
 import { durationText, engagementText } from '@/lib/leaderboard/format';
-import { channelColor, deviceColor, type MetricKey } from '@/lib/metrics';
+import { channelColor, deviceColor } from '@/lib/metrics';
 import type { CountMetric, EngagementMetric, ProfilePayload, RangeKey } from '@/lib/leaderboard/types';
 import { PctDelta, CountValue } from './shared';
 import { RequestSlotButton } from './ProfileClient';
@@ -24,56 +26,79 @@ function hostOf(url: string | null): string {
     return (url || '').replace(/^https?:\/\//, '').replace(/\/.*$/, '');
 }
 
-export function KpiTile({ label, metric, value, sub, range }: { label: string; metric: MetricKey; value: CountMetric | null; sub?: string; range: RangeKey }) {
+type TileTone = 'ink' | 'accent' | 'plain';
+
+/** Fill and colour scope per tone (styles/tokens.css, tile scopes): visitors is the black tile and search clicks the lime one, as in the app. */
+const TILE_TONE: Record<TileTone, string> = {
+    ink: 'tc-on-ink border-transparent bg-ink',
+    accent: 'tc-on-accent border-transparent bg-accent',
+    plain: 'border-border-subtle bg-surface shadow-card',
+};
+
+const TILE_BOX = 'relative flex min-h-[136px] min-w-0 flex-col overflow-hidden rounded-[24px] border px-5 pt-[18px]';
+const TILE_NUMBER = 'text-[clamp(1.75rem,3.6vw,2.625rem)] leading-none font-extrabold tracking-[-0.045em] text-fg';
+
+/**
+ * A number the owner shares, in the app's tile language: a small capital label, the figure (or the range), its
+ * change against the period before, and the trend along the bottom edge when the owner shares the daily series.
+ */
+export function KpiTile({ label, tone = 'plain', value, sub, range, spark }: {
+    label: string;
+    tone?: TileTone;
+    value: CountMetric | null;
+    sub?: string;
+    range: RangeKey;
+    /** One value per day (exact numbers, or the 0 to 100 shape of a range). */
+    spark?: Array<number | null> | null;
+}) {
     if (!value) return null;
-    const color = `var(--color-m-${metric})`;
+    const hasSpark = Boolean(spark && spark.filter((v) => v !== null).length > 2);
     return (
-        <Card padding="sm" className="flex min-w-0 flex-col gap-1">
-            <div className="flex items-center gap-2">
-                <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: color }} />
-                <span className="truncate text-body-sm font-medium text-fg-secondary">{label}</span>
-            </div>
-            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                <CountValue m={value} className="text-stat text-fg" />
-                <PctDelta pct={value.delta_pct} variant="chip" comparisonLabel={`versus ${RANGE_PREV_NAMES[range]}`} />
-            </div>
-            <p className="text-meta text-fg-muted">{sub ?? `vs ${RANGE_PREV_NAMES[range]}`}</p>
-        </Card>
+        <div className={cn(TILE_BOX, hasSpark ? 'pb-12' : 'pb-[18px]', TILE_TONE[tone])}>
+            <span className="eyebrow block truncate text-fg-muted">{label}</span>
+            <span className="mt-2.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                <CountValue m={value} bold={false} className={TILE_NUMBER} />
+                <PctDelta pct={value.delta_pct} size="md" comparisonLabel={`versus ${RANGE_PREV_NAMES[range]}`} />
+            </span>
+            <span className="mt-1.5 text-meta text-fg-muted">{sub ?? `vs ${RANGE_PREV_NAMES[range]}`}</span>
+            {hasSpark ? <TileSpark values={spark as Array<number | null>} /> : null}
+        </div>
     );
 }
 
 export function EngagementTile({ e }: { e: EngagementMetric | null }) {
     if (!e) return null;
     return (
-        <Card padding="sm" className="flex min-w-0 flex-col gap-1">
-            <div className="flex items-center gap-2">
-                <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: 'var(--color-m-sessions)' }} />
-                <span className="truncate text-body-sm font-medium text-fg-secondary">Engagement</span>
-            </div>
-            <span className="text-stat tabular-nums text-fg">{engagementText(e)}</span>
-            <p className="text-meta text-fg-muted">
+        <div className={cn(TILE_BOX, 'pb-[18px]', TILE_TONE.plain)}>
+            <span className="eyebrow block truncate text-fg-muted">Engagement</span>
+            <span className={cn('mt-2.5 tabular-nums', TILE_NUMBER)}>{engagementText(e)}</span>
+            <span className="mt-1.5 text-meta text-fg-muted">
                 {e.mode === 'exact' && e.avg_session_seconds !== null ? `Avg. session ${durationText(e.avg_session_seconds)}` : 'engagement rate'}
-            </p>
-        </Card>
+            </span>
+        </div>
     );
 }
+
+/** Tiles per row, by how many numbers the owner shares: a row is always full, never a pair with a hole beside it. */
+const KPI_COLS: Record<number, string> = { 1: 'grid-cols-1', 2: 'grid-cols-2', 3: 'grid-cols-2 lg:grid-cols-3', 4: 'grid-cols-2 lg:grid-cols-4' };
 
 export function KpiGrid({ p }: { p: ProfilePayload }) {
     const k = p.kpis;
     if (!k) return null;
+    const trend = (s: NonNullable<ProfilePayload['series']>['visitors'] | undefined) => (s ? s.points.map((x) => x.v) : null);
     const tiles = [
-        k.visitors ? <KpiTile key="v" label="Visitors" metric="users" value={k.visitors} range={p.range} /> : null,
-        k.clicks ? <KpiTile key="c" label="Search clicks" metric="clicks" value={k.clicks} range={p.range} /> : null,
-        k.pageviews ? <KpiTile key="p" label="Pageviews" metric="pageviews" value={k.pageviews} range={p.range} /> : null,
-        k.impressions ? <KpiTile key="i" label="Search impressions" metric="impressions" value={k.impressions} range={p.range} /> : null,
+        k.visitors ? <KpiTile key="v" label="Visitors" tone="ink" value={k.visitors} range={p.range} spark={trend(p.series?.visitors)} /> : null,
+        k.clicks ? <KpiTile key="c" label="Search clicks" tone="accent" value={k.clicks} range={p.range} spark={trend(p.series?.clicks)} /> : null,
+        k.pageviews ? <KpiTile key="p" label="Pageviews" value={k.pageviews} range={p.range} /> : null,
+        k.impressions ? <KpiTile key="i" label="Search impressions" value={k.impressions} range={p.range} /> : null,
         k.engagement ? <EngagementTile key="e" e={k.engagement} /> : null,
-    ].filter(Boolean);
+    ].filter(Boolean).slice(0, 4);
     if (tiles.length === 0) {
         return (
             <Card className="text-body text-fg-muted">The owner does not share numbers on this profile. Verification and the daily check still apply.</Card>
         );
     }
-    return <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{tiles.slice(0, 4)}</div>;
+    return <div className={cn('grid gap-3', KPI_COLS[tiles.length])}>{tiles}</div>;
 }
 
 export function Breakdowns({ p }: { p: ProfilePayload }) {
@@ -156,48 +181,49 @@ export function Breakdowns({ p }: { p: ProfilePayload }) {
     return <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">{cards}</div>;
 }
 
-export function GrowthCard({ p }: { p: ProfilePayload }) {
-    const g = p.growth;
-    if (!g) return null;
-    const rows: Array<[string, React.ReactNode]> = [];
-    if (g.visitors_delta_pct !== null) rows.push(['Visitors', <PctDelta key="v" pct={g.visitors_delta_pct} size="md" />]);
-    if (g.clicks_delta_pct !== null) rows.push(['Search clicks', <PctDelta key="c" pct={g.clicks_delta_pct} size="md" />]);
-    if (g.rank_overall !== null) rows.push(['Overall rank', <span key="r" className="font-medium">#{g.rank_overall} <span className="text-fg-muted">of {g.rank_overall_total}</span></span>]);
-    if (g.rank_category !== null && p.category) rows.push([`Rank in ${p.category}`, <span key="rc" className="font-medium">#{g.rank_category} <span className="text-fg-muted">of {g.rank_category_total}</span></span>]);
-    if (g.best_day) rows.push(['Best day', <span key="b" className="font-medium">{fmtDay(g.best_day.date)}{g.best_day.value !== undefined ? <span className="text-fg-muted"> · {fmtFull(g.best_day.value)} visitors</span> : null}</span>]);
-    if (rows.length === 0) return null;
-    return (
-        <Card>
-            <CardHeader title="Growth" description={`Compared with the ${RANGE_PREV_NAMES[p.range]}`} />
-            <dl className="divide-y divide-border-subtle">
-                {rows.map(([label, value]) => (
-                    <div key={label} className="flex items-center justify-between gap-3 py-2 text-body">
-                        <dt className="text-fg-secondary">{label}</dt>
-                        <dd className="text-fg">{value}</dd>
-                    </div>
-                ))}
-            </dl>
-        </Card>
-    );
+/** "China" for "CN"; the code itself when the runtime has no name for it. */
+export function regionName(iso2: string): string {
+    try {
+        return new Intl.DisplayNames(['en'], { type: 'region' }).of(iso2.toUpperCase()) ?? iso2;
+    } catch {
+        return iso2;
+    }
 }
 
-export function AboutCard({ p }: { p: ProfilePayload }) {
-    const rows: Array<[string, React.ReactNode]> = [];
-    if (p.founder_name) rows.push(['Founder', p.founder_name]);
-    if (p.twitter_handle) rows.push(['X', <a key="x" className="text-brand-text hover:underline" href={`https://x.com/${p.twitter_handle}`} target="_blank" rel="noopener noreferrer nofollow">@{p.twitter_handle}</a>]);
-    if (p.category) rows.push(['Category', p.category]);
-    if (p.country) rows.push(['Top country', flag(p.country) ? `${flag(p.country)} ${p.country}` : p.country]);
-    if (p.created_at) rows.push(['Listed since', fmtDay(p.created_at.slice(0, 10))]);
-    if (p.topic_labels?.length) rows.push(['Audience topics', p.topic_labels.join(', ')]);
-    if (rows.length === 0) return null;
+/**
+ * What else is known about the site, as one card of facts in columns: where it ranks in its category, its best day,
+ * since when it is listed, its top country and what the owner wrote about themself. (The changes against the period
+ * before are on the tiles and the overall rank is in the page's head, so neither is repeated here.)
+ */
+export function FactsCard({ p }: { p: ProfilePayload }) {
+    const g = p.growth;
+    // "Other" says nothing about a site: no category fact and no rank inside it.
+    const category = p.category && p.category !== 'Other' ? CATEGORY_LABELS[p.category] ?? p.category : null;
+    const facts: Array<{ label: string; value: React.ReactNode }> = [];
+    if (g && g.rank_category !== null && category) {
+        facts.push({ label: `Rank in ${category}`, value: <>#{g.rank_category}<span className="font-medium text-fg-muted"> of {g.rank_category_total}</span></> });
+    } else if (category) {
+        facts.push({ label: 'Category', value: category });
+    }
+    if (g?.best_day) {
+        facts.push({ label: 'Best day', value: <>{fmtDay(g.best_day.date)}{g.best_day.value !== undefined ? <span className="font-medium text-fg-muted"> · {fmtFull(g.best_day.value)} visitors</span> : null}</> });
+    }
+    if (p.created_at) facts.push({ label: 'Listed since', value: fmtDay(p.created_at.slice(0, 10)) });
+    if (p.country) facts.push({ label: 'Top country', value: <>{flag(p.country) ? <span aria-hidden className="mr-1.5">{flag(p.country)}</span> : null}{regionName(p.country)}</> });
+    if (p.founder_name) facts.push({ label: 'Founder', value: p.founder_name });
+    if (p.twitter_handle) {
+        facts.push({ label: 'On X', value: <a className="link-brand" href={`https://x.com/${p.twitter_handle}`} target="_blank" rel="noopener noreferrer nofollow">@{p.twitter_handle}</a> });
+    }
+    if (p.topic_labels?.length) facts.push({ label: 'Audience topics', value: p.topic_labels.join(', ') });
+    if (facts.length === 0) return null;
     return (
         <Card>
-            <CardHeader title="About" />
-            <dl className="divide-y divide-border-subtle">
-                {rows.map(([label, value]) => (
-                    <div key={label} className="flex items-start justify-between gap-4 py-2 text-body">
-                        <dt className="shrink-0 text-fg-secondary">{label}</dt>
-                        <dd className="min-w-0 text-right text-fg">{value}</dd>
+            <CardHeader title="About this site" />
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-3 lg:grid-cols-4">
+                {facts.map((f) => (
+                    <div key={f.label} className="min-w-0">
+                        <dt className="eyebrow truncate text-fg-muted">{f.label}</dt>
+                        <dd className="mt-1.5 text-body-lg font-bold text-fg">{f.value}</dd>
                     </div>
                 ))}
             </dl>

@@ -69,33 +69,42 @@ button:focus-visible {
 }
 
 /* sonner toasts (components/ui/Toaster.tsx sets unstyled + these classes). */
+/* A toast is an ink slab on both themes (the brand's floating bar): white words, the icon in lime, amber when it
+   warns and coral when something failed. */
 .tc-toast {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 11px;
   width: 100%;
-  background: var(--tc-surface-raised);
-  color: var(--tc-fg);
-  border: 1px solid var(--tc-border-subtle);
-  border-radius: 12px;
-  box-shadow: var(--tc-shadow-popover);
-  padding: 12px 16px 12px 12px;
-  font-size: 0.875rem;
+  background: var(--tc-gray-900);
+  color: #f3f3ef;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 16px;
+  box-shadow: 0 26px 54px -18px rgb(15 16 18 / 0.65);
+  padding: 13px 16px 13px 14px;
+  font-size: 0.8125rem;
   line-height: 1.25rem;
   font-family: var(--font-sans);
 }
+html[data-theme="dark"] .tc-toast {
+  background: var(--tc-night-150);
+}
 .tc-toast [data-title] {
-  font-weight: 500;
+  font-weight: 700;
 }
 .tc-toast [data-description] {
-  color: var(--tc-fg-muted);
+  color: #b9bcc6;
   font-size: 0.8125rem;
   line-height: 1.125rem;
 }
 .tc-toast [data-icon] {
   margin-top: 2px;
   flex-shrink: 0;
+  color: var(--tc-lime-300);
 }
+.tc-toast[data-type="warning"] [data-icon] { color: #f5c463; }
+.tc-toast[data-type="error"] [data-icon] { color: #ff8a7f; }
+.tc-toast[data-type="loading"] [data-icon] { color: #868b97; }
 
 /* Touch: an invisible 44px hit area around a small control, no layout change
    (DESIGN: 44px targets on coarse pointers). Add `tap-area` to a control that is

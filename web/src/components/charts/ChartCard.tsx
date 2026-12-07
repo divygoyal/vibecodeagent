@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/DropdownMenu';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { Stage, useOnStage } from '@/components/ui/Stage';
 
 export type ChartState = 'ready' | 'loading' | 'refetching' | 'empty' | 'error';
 
@@ -48,6 +49,13 @@ export interface ChartCardProps {
      * inside another card. Use this instead of `!p-0 !border-0` overrides.
      */
     bare?: boolean;
+    /**
+     * 'ink': the chart sits on the black stage (components/ui/Stage), for a page's lead chart. A chart inside a
+     * stage (bare, in a KpiStrip) takes the on-ink header by itself.
+     */
+    tone?: 'surface' | 'ink';
+    /** With tone="ink": the chart has several series, so they keep their metric colours instead of the lime line. */
+    multiSeries?: boolean;
     children?: ReactNode;
     className?: string;
 }
@@ -68,55 +76,58 @@ export function ChartSkeleton({ height }: { height: number }) {
  */
 export function ChartCard({
     title, subtitle, actions, height = 'default', state = 'ready', empty, error, footer,
-    onDownloadCsv, onAddToDashboard, onAskAi, tableView, menuItems, bare, children, className,
+    onDownloadCsv, onAddToDashboard, onAskAi, tableView, menuItems, bare, tone = 'surface', multiSeries, children, className,
 }: ChartCardProps) {
     const [tableOpen, setTableOpen] = useState(false);
     const h = typeof height === 'number' ? height : CHART_HEIGHTS[height];
     const hasMenu = Boolean(onDownloadCsv || onAddToDashboard || onAskAi || tableView || menuItems);
+    const inStage = useOnStage();
+    const ink = tone === 'ink' && !bare;
+    // On the stage the title is the small capital line over the chart; the finding below it is the headline.
+    const onInk = ink || inStage;
+    const headerActions = actions || hasMenu ? (
+        <>
+            {actions}
+            {hasMenu ? (
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="sm" iconOnly icon={MoreHorizontal} aria-label="Chart options" />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                        {onDownloadCsv ? <DropdownMenuItem icon={Download} onSelect={onDownloadCsv}>Download CSV</DropdownMenuItem> : null}
+                        {tableView ? <DropdownMenuItem icon={Table2} onSelect={() => setTableOpen(true)}>View as table</DropdownMenuItem> : null}
+                        {onAddToDashboard ? <DropdownMenuItem icon={LayoutDashboard} onSelect={onAddToDashboard}>Add to dashboard</DropdownMenuItem> : null}
+                        {onAskAi ? (
+                            <>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem icon={Sparkles} onSelect={onAskAi}>Ask AI about this chart</DropdownMenuItem>
+                            </>
+                        ) : null}
+                        {menuItems}
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            ) : null}
+        </>
+    ) : undefined;
 
-    return (
-        // No overflow-hidden on the card: it clipped the footnote's first letter in the rounded
-        // corner when nested (critique #10) and cut chart tooltips at the card edge. The
-        // refetch bar clips itself.
-        <Card
-            padding={bare ? 'none' : 'md'}
-            className={cn('relative flex flex-col', bare && 'border-0 bg-transparent shadow-none', className)}
-        >
+    const body = (
+        <>
             {state === 'refetching' ? (
-                <span aria-hidden className={cn('absolute inset-x-0 top-0 h-0.5 overflow-hidden', !bare && 'rounded-t-card')}>
+                <span aria-hidden className={cn('absolute inset-x-0 top-0 h-0.5 overflow-hidden', ink ? 'rounded-t-[28px]' : !bare && 'rounded-t-card')}>
                     <span className="block h-full w-2/5 animate-progress bg-brand" />
                 </span>
             ) : null}
-            <CardHeader
-                title={title}
-                description={subtitle}
-                actions={
-                    actions || hasMenu ? (
-                        <>
-                            {actions}
-                            {hasMenu ? (
-                                <DropdownMenu>
-                                    <DropdownMenuTrigger asChild>
-                                        <Button variant="ghost" size="sm" iconOnly icon={MoreHorizontal} aria-label="Chart options" />
-                                    </DropdownMenuTrigger>
-                                    <DropdownMenuContent align="end">
-                                        {onDownloadCsv ? <DropdownMenuItem icon={Download} onSelect={onDownloadCsv}>Download CSV</DropdownMenuItem> : null}
-                                        {tableView ? <DropdownMenuItem icon={Table2} onSelect={() => setTableOpen(true)}>View as table</DropdownMenuItem> : null}
-                                        {onAddToDashboard ? <DropdownMenuItem icon={LayoutDashboard} onSelect={onAddToDashboard}>Add to dashboard</DropdownMenuItem> : null}
-                                        {onAskAi ? (
-                                            <>
-                                                <DropdownMenuSeparator />
-                                                <DropdownMenuItem icon={Sparkles} onSelect={onAskAi}>Ask AI about this chart</DropdownMenuItem>
-                                            </>
-                                        ) : null}
-                                        {menuItems}
-                                    </DropdownMenuContent>
-                                </DropdownMenu>
-                            ) : null}
-                        </>
-                    ) : undefined
-                }
-            />
+            {onInk ? (
+                <div className="mb-2.5 flex items-start justify-between gap-3">
+                    <h3 className="eyebrow min-w-0 pt-2 text-fg-muted">
+                        {title}
+                        {subtitle ? <span className="font-semibold tracking-[0.08em] opacity-80"> · {subtitle}</span> : null}
+                    </h3>
+                    {headerActions ? <div className="flex shrink-0 items-center gap-1.5">{headerActions}</div> : null}
+                </div>
+            ) : (
+                <CardHeader title={title} description={subtitle} actions={headerActions} />
+            )}
             <div style={{ minHeight: state === 'ready' || state === 'refetching' ? undefined : Math.min(h, 220) }}>
                 {state === 'loading' ? (
                     <ChartSkeleton height={h} />
@@ -141,10 +152,25 @@ export function ChartCard({
             {/* mt-auto: in a row of stretched cards the footnotes line up at the bottom. */}
             {footer ? <p className="mt-auto pt-3 text-meta text-fg-muted">{footer}</p> : null}
             {tableView ? (
-                <Drawer open={tableOpen} onOpenChange={setTableOpen} title={typeof title === 'string' ? title : 'Data'} subtitle="Table view" width="wide">
+                <Drawer open={tableOpen} onOpenChange={setTableOpen} title={typeof title === 'string' ? title : 'Data'} eyebrow="Table view" width="wide">
                     {tableView}
                 </Drawer>
             ) : null}
+        </>
+    );
+
+    if (ink) {
+        return <Stage as="div" mono={!multiSeries} className={cn('relative flex flex-col p-5 md:p-6', className)}>{body}</Stage>;
+    }
+    return (
+        // No overflow-hidden on the card: it clipped the footnote's first letter in the rounded
+        // corner when nested (critique #10) and cut chart tooltips at the card edge. The
+        // refetch bar clips itself.
+        <Card
+            padding={bare ? 'none' : 'md'}
+            className={cn('relative flex flex-col', bare && 'border-0! bg-transparent shadow-none', className)}
+        >
+            {body}
         </Card>
     );
 }

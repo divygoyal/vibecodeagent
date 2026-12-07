@@ -6,7 +6,6 @@ import { ArrowDown, GitBranch, Pencil, Plus, Target, Trash2 } from 'lucide-react
 
 import { cn } from '@/lib/cn';
 import { fmtDuration, fmtFull } from '@/lib/format';
-import { METRICS } from '@/lib/metrics';
 import type { FunnelDefinition, FunnelSuggestion, GoalDefinition, GoalDefinitionType, GoalSuggestion } from '@/lib/analyticsDefinitions';
 import { BarList } from '@/components/charts/BarList';
 import { ChartCard } from '@/components/charts/ChartCard';
@@ -29,7 +28,7 @@ function useLegacyRangeKey() {
     return dr.value.preset === 'custom' ? dr.legacyRange : dr.value.preset;
 }
 
-const inputCls = 'h-9 w-full rounded-control border border-border bg-surface px-3 text-body text-fg placeholder:text-fg-faint focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-focus';
+const inputCls = 'field h-9 w-full text-body';
 
 /** Today is still filling in: draw its point dotted, like the other charts (round 5). */
 function partialFrom(trend: { date: string }[]): number | undefined {
@@ -42,7 +41,7 @@ function partialFrom(trend: { date: string }[]): number | undefined {
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
     return (
         <label className="flex flex-col gap-1.5">
-            <span className="text-body-sm font-medium text-fg">{label}</span>
+            <span className="text-body-sm font-bold text-fg">{label}</span>
             {children}
             {hint ? <span className="text-meta text-fg-muted">{hint}</span> : null}
         </label>
@@ -153,7 +152,7 @@ export function GoalsPanel() {
         <Card padding="none" className="overflow-hidden">
             <div className="flex items-start justify-between gap-3 border-b border-border-subtle p-4 md:p-5">
                 <div>
-                    <h3 className="text-title-sm text-fg">Goals</h3>
+                    <h3 className="text-title text-fg">Goals</h3>
                     <p className="mt-0.5 text-body-sm text-fg-muted">A page visit or an event you count as success. Saved in TrafficClaw, measured from GA4.</p>
                 </div>
                 <Button size="sm" icon={Plus} onClick={() => setEditor({ mode: 'create', name: '', description: '', type: 'event_count', target: '' })}>New goal</Button>
@@ -192,9 +191,9 @@ export function GoalsPanel() {
                                     )}
                                 </div>
                                 <dl className="grid grid-cols-2 gap-3 md:grid-cols-3">
-                                    <div><dt className="text-meta text-fg-muted">Goal completions</dt><dd className="flex items-baseline gap-2"><span className="text-stat text-fg">{fmtFull(g.summary.conversions)}</span><MetricDelta current={g.summary.conversions} previous={g.summary.change > -100 ? g.summary.conversions / (1 + g.summary.change / 100) : null} metric="conversions" /></dd></div>
-                                    <div><dt className="text-meta text-fg-muted">Completion rate</dt><dd className="text-stat text-fg">{g.summary.rate.toFixed(2)}%</dd></div>
-                                    <div><dt className="text-meta text-fg-muted">Sessions</dt><dd className="text-stat text-fg">{fmtFull(g.summary.totalSessions)}</dd></div>
+                                    <div><dt className="eyebrow mb-1.5 text-fg-muted">Goal completions</dt><dd className="flex items-baseline gap-2"><span className="text-stat text-fg">{fmtFull(g.summary.conversions)}</span><MetricDelta current={g.summary.conversions} previous={g.summary.change > -100 ? g.summary.conversions / (1 + g.summary.change / 100) : null} metric="conversions" /></dd></div>
+                                    <div><dt className="eyebrow mb-1.5 text-fg-muted">Completion rate</dt><dd className="text-stat text-fg">{g.summary.rate.toFixed(2)}%</dd></div>
+                                    <div><dt className="eyebrow mb-1.5 text-fg-muted">Sessions</dt><dd className="text-stat text-fg">{fmtFull(g.summary.totalSessions)}</dd></div>
                                 </dl>
                                 {g.explanation ? <p className="text-body-sm text-fg-secondary">{g.explanation}</p> : null}
                                 <ChartCard title="Completions per day" height={220} state={g.trend.length ? 'ready' : 'empty'} bare>
@@ -321,7 +320,7 @@ export function FunnelsTab() {
         <Card padding="none" className="overflow-hidden">
             <div className="flex items-start justify-between gap-3 border-b border-border-subtle p-4 md:p-5">
                 <div>
-                    <h3 className="text-title-sm text-fg">Funnels</h3>
+                    <h3 className="text-title text-fg">Funnels</h3>
                     <p className="mt-0.5 text-body-sm text-fg-muted">Pages or events in order. See where visitors drop off.</p>
                 </div>
                 <Button size="sm" icon={Plus} onClick={() => setEditor({ mode: 'create', name: '', description: '', steps: ['', '', ''] })}>New funnel</Button>
@@ -356,10 +355,10 @@ export function FunnelsTab() {
                                     )}
                                 </div>
                                 <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                                    <div><dt className="text-meta text-fg-muted">Entered</dt><dd className="text-stat text-fg">{fmtFull(f.summary.totalEntries)}</dd></div>
-                                    <div><dt className="text-meta text-fg-muted">Completed</dt><dd className="flex items-baseline gap-2"><span className="text-stat text-fg">{fmtFull(f.summary.completions)}</span><MetricDelta current={f.summary.completions} previous={f.summary.completionChange > -100 ? f.summary.completions / (1 + f.summary.completionChange / 100) : null} metric="conversions" /></dd></div>
-                                    <div><dt className="text-meta text-fg-muted">Completion rate</dt><dd className="text-stat text-fg">{f.summary.overallRate.toFixed(1)}%</dd></div>
-                                    <div><dt className="text-meta text-fg-muted">Avg. session (completed)</dt><dd className="text-stat text-fg">{fmtDuration(f.summary.avgCompletionSessionDuration)}</dd></div>
+                                    <div><dt className="eyebrow mb-1.5 text-fg-muted">Entered</dt><dd className="text-stat text-fg">{fmtFull(f.summary.totalEntries)}</dd></div>
+                                    <div><dt className="eyebrow mb-1.5 text-fg-muted">Completed</dt><dd className="flex items-baseline gap-2"><span className="text-stat text-fg">{fmtFull(f.summary.completions)}</span><MetricDelta current={f.summary.completions} previous={f.summary.completionChange > -100 ? f.summary.completions / (1 + f.summary.completionChange / 100) : null} metric="conversions" /></dd></div>
+                                    <div><dt className="eyebrow mb-1.5 text-fg-muted">Completion rate</dt><dd className="text-stat text-fg">{f.summary.overallRate.toFixed(1)}%</dd></div>
+                                    <div><dt className="eyebrow mb-1.5 text-fg-muted">Avg. session (completed)</dt><dd className="text-stat text-fg">{fmtDuration(f.summary.avgCompletionSessionDuration)}</dd></div>
                                 </dl>
                                 <ol className="flex flex-col gap-1" aria-label="Funnel steps">
                                     {f.steps.map((s, i) => {
@@ -371,8 +370,8 @@ export function FunnelsTab() {
                                                         <ArrowDown aria-hidden size={12} /> {s.dropFromPrevious.toFixed(1)}% dropped off
                                                     </p>
                                                 ) : null}
-                                                {/* Round 5 (audit item 21): a solid bar in the key-events colour under the step name,
-                                                    not a pale wash behind it, so the steps read as one funnel with the chart below. */}
+                                                {/* A solid bar under the step name (round 5, audit item 21), in the brand's mark like the
+                                                    line of the chart below: ink on light, lime on dark. One funnel is one series. */}
                                                 <div className="flex items-start gap-3">
                                                     <span className="w-6 shrink-0 pt-0.5 text-right text-meta text-fg-muted tabular-nums">{i + 1}</span>
                                                     <div className="min-w-0 flex-1">
@@ -381,7 +380,7 @@ export function FunnelsTab() {
                                                             <span className="shrink-0 text-body-sm text-fg tabular-nums">{fmtFull(s.count)} <span className="text-fg-muted">· {pct.toFixed(1)}%</span></span>
                                                         </span>
                                                         <span aria-hidden className="mt-1.5 block h-2.5 w-full overflow-hidden rounded-full bg-surface-sunken">
-                                                            <span className="block h-full rounded-full" style={{ width: `${Math.max(pct, 0.8)}%`, background: METRICS.conversions.color }} />
+                                                            <span className="block h-full rounded-full bg-brand" style={{ width: `${Math.max(pct, 0.8)}%` }} />
                                                         </span>
                                                     </div>
                                                 </div>

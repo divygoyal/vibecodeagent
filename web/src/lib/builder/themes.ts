@@ -48,11 +48,11 @@ const STD_LINES = { line: '#4f46e5', line2: '#0891b2' };
 
 export const THEMES: ThemePreset[] = [
     {
-        id: 'trafficclaw', name: 'TrafficClaw', blurb: 'Today’s look: pine, cool gray, soft cards.', bestFor: 'Everything, internal dashboards',
+        id: 'trafficclaw', name: 'TrafficClaw', blurb: 'Today’s look: lime on ink, warm gray, soft cards.', bestFor: 'Everything, internal dashboards',
         modes: ['light', 'dark'], density: 'comfortable', card: 'elevated', pattern: 'none', font: 'geist', palette: 'standard',
         swatch: {
-            light: { canvas: '#f6f7f9', surface: '#ffffff', border: '#e7eaee', brand: '#0e4b39', fg: '#171a20', muted: '#636b78', ...STD_LINES },
-            dark: { canvas: '#0b0c0f', surface: '#15171c', border: '#23272e', brand: '#78d3b1', fg: '#edeff2', muted: '#858d98', line: '#8b85ff', line2: '#22b8d6' },
+            light: { canvas: '#f2f3ef', surface: '#ffffff', border: '#e6e8e2', brand: '#0f1012', fg: '#0f1012', muted: '#5c6168', line: '#0f1012', line2: '#5f8f0c' },
+            dark: { canvas: '#0a0b0d', surface: '#131417', border: '#23262b', brand: '#c8f169', fg: '#f2f3ef', muted: '#8b9098', line: '#c8f169', line2: '#f2f3ef' },
         },
     },
     {
@@ -83,8 +83,8 @@ export const THEMES: ThemePreset[] = [
         id: 'paper', name: 'Paper', blurb: 'White, hairline rules, serif headlines, prints in grey.', bestFor: 'PDF and print',
         modes: ['light'], density: 'comfortable', card: 'ruled', pattern: 'none', font: 'serif-headings', palette: 'contrast',
         swatch: {
-            light: { canvas: '#ffffff', surface: '#ffffff', border: '#9aa3af', brand: '#0d3a2c', fg: '#111111', muted: '#575e69', line: '#3964e1', line2: '#9f4965' },
-            dark: { canvas: '#ffffff', surface: '#ffffff', border: '#9aa3af', brand: '#0d3a2c', fg: '#111111', muted: '#575e69', line: '#3964e1', line2: '#9f4965' },
+            light: { canvas: '#ffffff', surface: '#ffffff', border: '#9aa3af', brand: '#111111', fg: '#111111', muted: '#575e69', line: '#3964e1', line2: '#9f4965' },
+            dark: { canvas: '#ffffff', surface: '#ffffff', border: '#9aa3af', brand: '#111111', fg: '#111111', muted: '#575e69', line: '#3964e1', line2: '#9f4965' },
         },
     },
     {

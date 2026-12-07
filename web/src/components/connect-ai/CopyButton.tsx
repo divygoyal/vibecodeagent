@@ -2,7 +2,7 @@
 
 import { Check, Copy } from 'lucide-react';
 import { useState } from 'react';
-import { Button, type ButtonSize } from '@/components/ui';
+import { Button, type ButtonSize, type ButtonVariant } from '@/components/ui';
 import { cn } from '@/lib/cn';
 
 async function writeClipboard(text: string) {
@@ -18,12 +18,12 @@ async function writeClipboard(text: string) {
     }
 }
 
-export function CopyButton({ text, label = 'Copy', size = 'sm', className }: { text: string; label?: string; size?: ButtonSize; className?: string }) {
+export function CopyButton({ text, label = 'Copy', size = 'sm', variant = 'secondary', className }: { text: string; label?: string; size?: ButtonSize; variant?: ButtonVariant; className?: string }) {
     const [copied, setCopied] = useState(false);
     return (
         <Button
             size={size}
-            variant="secondary"
+            variant={variant}
             icon={copied ? Check : Copy}
             className={className}
             aria-label={`${label}: ${text.slice(0, 60)}`}
@@ -43,7 +43,7 @@ export function CodeBlock({ label, code, className }: { label?: string; code: st
     const multiline = code.includes('\n');
     return (
         <div className={cn('min-w-0', className)}>
-            {label ? <div className="mb-1.5 text-meta font-medium text-fg-muted">{label}</div> : null}
+            {label ? <div className="mb-1.5 text-meta font-semibold text-fg-secondary">{label}</div> : null}
             <div className="flex items-start gap-2 rounded-control border border-border-subtle bg-surface-sunken p-2 pl-3">
                 <pre className={cn('min-w-0 flex-1 overflow-x-auto py-1 font-mono text-[13px] leading-5 text-fg', multiline ? 'whitespace-pre' : 'whitespace-pre-wrap break-all')}>{code}</pre>
                 <CopyButton text={code} />

@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { cn } from '@/lib/cn';
 import { endsToday, partialTailFrom } from '@/lib/dateRange';
 import { fmtDateRange } from '@/lib/format';
-import { channelColor, deviceColor, METRICS, type MetricKey } from '@/lib/metrics';
+import { channelColor, deviceFill, METRICS, type MetricKey } from '@/lib/metrics';
 import { BarList } from '@/components/charts/BarList';
 import { ChartCard } from '@/components/charts/ChartCard';
 import { Donut } from '@/components/charts/Donut';
@@ -13,6 +13,7 @@ import { TimeSeriesChart } from '@/components/charts/TimeSeriesChart';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { KpiStrip } from '@/components/ui/StatCard';
+import { AiCard } from '../breakdown/AiCard';
 import { PagesCard, SourcesCard, TechCard } from '../breakdown/Cards';
 import { GeoCard } from '../breakdown/GeoCard';
 import { ChartMarkers, IntervalSwitch, toAnnotations, useChartMarkers, useInterval } from '../chart/ChartExtras';
@@ -31,7 +32,9 @@ const STRIP: MetricKey[] = ['users', 'sessions', 'pageviews', 'conversions', 'ai
 const STRIP_REVENUE: MetricKey[] = ['users', 'sessions', 'pageviews', 'conversions', 'revenue', 'ai'];
 
 export function Flag({ children }: { children: string }) {
-    return children ? <span aria-hidden className="text-[14px] leading-none">{children}</span> : null;
+    // On a soft tile, like the icons of the lists: a system without flag glyphs (Windows) shows the two letters, and
+    // on the tile they read as a tag instead of stray type.
+    return children ? <span aria-hidden className="inline-flex h-5 min-w-6 shrink-0 items-center justify-center rounded-[6px] bg-subtle px-1 text-[12px] leading-none">{children}</span> : null;
 }
 
 function cap(s: string) {
@@ -59,7 +62,7 @@ export function TrafficOverviewTab() {
     const marks = useChartMarkers(dates, dr.resolved.start, dr.resolved.end);
 
     return (
-        <div className="flex flex-col gap-4">
+        <div className="stagger flex flex-col gap-4">
             {q.state === 'error' ? <LoadError error={q.error} onRetry={q.mutate} /> : null}
             <KpiStrip
                 ariaLabel="Traffic metrics"
@@ -111,10 +114,12 @@ export function TrafficOverviewTab() {
                     </>
                 ) : null}
             </div>
-            {/* One height per row: the side lists grow and keep "View all" at the bottom. */}
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {/* One height per row: the side lists grow and keep "View all" at the bottom. The black card between them is
+                the home page's "From AI assistants"; on narrower screens the pages take the row under the two. */}
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 min-[100rem]:grid-cols-[minmax(0,1fr)_minmax(0,0.7fr)_minmax(0,1.15fr)]">
                 <SourcesCard />
-                <PagesCard action="filter" />
+                <AiCard />
+                <PagesCard action="filter" className="lg:col-span-2 min-[100rem]:col-span-1" />
             </div>
             <GeoCard />
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -145,7 +150,8 @@ export function DevicesDonut() {
     const q = useGa4<Ga4BreakdownResponse>('devices');
     // The centre shows the site's users (the header number); the slices can add up to more (several devices).
     const summary = useGa4<Ga4Summary>('summary');
-    const items = (q.data?.rows ?? []).map((r) => ({ key: r.key, label: cap(r.dims.deviceCategory), value: r.cur.activeUsers ?? 0, color: deviceColor(r.dims.deviceCategory) }));
+    // The brand's three part fills (ink, lime, grey), like the device bar on the Overview tab.
+    const items = (q.data?.rows ?? []).map((r) => ({ key: r.key, label: cap(r.dims.deviceCategory), value: r.cur.activeUsers ?? 0, color: deviceFill(r.dims.deviceCategory) }));
     return (
         <SectionCard title="Devices" description="Users">
             {q.state === 'error' ? <LoadError error={q.error} onRetry={q.mutate} /> : q.state === 'loading' ? <DonutSkeleton /> : items.length ? (

@@ -1,28 +1,36 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Download, LayoutGrid, List, Loader2, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Download, LayoutGrid, Loader2, RefreshCw, Rows3, Table2 } from 'lucide-react';
 
 import {
-    Banner, Button, EmptyState, SearchInput, SegmentedControl, Select, Tooltip, useDebouncedValue,
+    Banner, Button, ConfirmModal, EmptyState, SearchInput, SegmentedControl, Select, Tooltip, useDebouncedValue,
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
+import { FEATURES } from '@/lib/features';
 import { fmtFull } from '@/lib/format';
+import type { MyEntry } from '@/lib/leaderboard/types';
+import type { PortfolioLive, SiteListing } from '@/lib/portfolio/live';
 import { RANGE_LABEL } from '@/lib/portfolio/ranges';
 import type { PortfolioRange, PortfolioResponse, PortfolioSite, SitePatch } from '@/lib/portfolio/types';
 import { filterSites, SORT_OPTIONS, sortSites, USERS_WAIT_MS, windowsNote, type FilterKey, type SortKey } from '@/lib/portfolio/view';
 import { useIsMobile } from '@/lib/useIsMobile';
 import { PageHeader } from '@/components/shell/PageHeader';
 import { AlertsPanel } from './AlertsPanel';
+import { BriefCard } from './BriefCard';
+import { MetricTiles, TrendPanel } from './MetricTiles';
+import { LeaderboardCard, LiveNowCard } from './OverviewRail';
 import { PairingDialog } from './PairingDialog';
 import { ConnectGoogle, NoSitesFound } from './PortfolioOnboarding';
 import { SiteCard, SiteCardSkeleton, type CardView } from './SiteCard';
 import type { SiteMenuActions } from './SiteMenu';
+import { SiteRows } from './SiteRows';
 import { SitesTable } from './SitesTable';
 import { timeAgo } from './timeAgo';
-import { totalsMetrics, TotalsStrip, type TotalsMetric } from './TotalsStrip';
+import { totalsMetrics, type TotalsMetric } from './TotalsStrip';
 
-export type PortfolioLayout = 'grid' | 'table';
+/** list: one card of rows with the public switch (the default). grid: a card per site. table: every number, sortable. */
+export type PortfolioLayout = 'list' | 'grid' | 'table';
 
 export interface PortfolioViewProps {
     data: PortfolioResponse | undefined;
@@ -51,6 +59,18 @@ export interface PortfolioViewProps {
     onConnectGoogle?: () => void;
     onRetry?: () => void;
     exportHref?: string;
+    /**
+     * The owner's leaderboard listings: `null` while they load, `undefined` on views without them (read-only). They
+     * drive each row's Private / Public switch and the black "On the leaderboard" card.
+     */
+    listings?: readonly MyEntry[] | null;
+    /** List a site publicly, or make it private again. Resolves when done; the page reports the outcome. */
+    onSetPublic?: (site: PortfolioSite, listing: SiteListing, makePublic: boolean) => Promise<void>;
+    /** Who is on the sites now (GET /api/portfolio/live); undefined while loading. */
+    live?: PortfolioLive;
+    liveLoading?: boolean;
+    /** The sites the live numbers cover. Empty or absent: no "Live now" panel. */
+    liveFor?: PortfolioSite[];
     /** Root classes. Inside AppShell none are needed; standalone pages add tc-root and padding. */
     className?: string;
 }
@@ -64,7 +84,7 @@ const defaultHref = (s: { slug: string }) => `/dashboard/s/${encodeURIComponent(
 function readLayout(): PortfolioLayout | null {
     try {
         const v = window.localStorage.getItem(LAYOUT_KEY);
-        return v === 'grid' || v === 'table' ? v : null;
+        return v === 'list' || v === 'grid' || v === 'table' ? v : null;
     } catch {
         return null;
     }
@@ -79,8 +99,9 @@ function saveLayout(v: PortfolioLayout) {
 }
 
 const TREND_KEY = 'tc-portfolio-trend';
+const TREND_ID = 'portfolio-trend';
 
-/** "Show trend" choice on this device; collapsed unless the person opened it. */
+/** "Full chart" choice on this device; collapsed unless the person opened it. */
 function readTrend(): boolean {
     try {
         return window.localStorage.getItem(TREND_KEY) === '1';
@@ -156,16 +177,16 @@ function Subtitle({ data, range, alerts = 0 }: { data: PortfolioResponse | undef
 }
 
 /**
- * The Portfolio screen (DESIGN 5.1): header with search, sort and range,
- * a slim totals row (the combined chart behind "Show trend"), the site cards
- * (or the table), then the alerts. Pure view: data and actions come from props, so the signed-in page
- * and the public demo share it.
+ * The Portfolio screen: header with search, sort and range; the dark "what changed" card with the trend of the chosen
+ * metric; the totals as tiles (the chart with axes behind "Full chart"); "Your sites" as rows with the switch that lists
+ * a site on the public leaderboard (or as cards, or as the table); then the alerts. Beside it, who is on the sites now
+ * and what is public. Pure view: data and actions come from props, so the signed-in page and the public demo share it.
  */
 export function PortfolioView(props: PortfolioViewProps) {
     const {
         data, loading, refetching, error, range, onRangeChange, filter, onFilterChange, sort, onSortChange,
         readOnly, note, hrefFor = defaultHref, onOpenSite, onToggleStar, onToggleHidden, onSavePairing,
-        onSyncNow, syncBusy, onConnectGoogle, onRetry, exportHref, className,
+        onSyncNow, syncBusy, onConnectGoogle, onRetry, exportHref, listings, onSetPublic, live, liveLoading, liveFor, className,
     } = props;
     const isMobile = useIsMobile();
     // Exact users load after the sync: skeletons for at most USERS_WAIT_MS, then labelled estimates (lib/portfolio/view).
@@ -182,6 +203,9 @@ export function PortfolioView(props: PortfolioViewProps) {
     const [showHidden, setShowHidden] = useState(false);
     // Saved layout choice; null = default (table for 25+ sites, DESIGN 5.1).
     const [layout, setLayout] = useState<PortfolioLayout | null>(() => (typeof window === 'undefined' ? null : readLayout()));
+    // The public switch: the row that is working, and the site waiting for a yes before its first listing.
+    const [publicBusy, setPublicBusy] = useState<string | null>(null);
+    const [confirmSite, setConfirmSite] = useState<{ site: PortfolioSite; listing: SiteListing } | null>(null);
     // "Show more" count and the chosen chart metric reset when their context changes.
     const limitKey = `${q}|${filter}|${sort}|${range}`;
     const [limitState, setLimitState] = useState({ key: limitKey, n: PAGE });
@@ -194,7 +218,22 @@ export function PortfolioView(props: PortfolioViewProps) {
     const visibleCount = sites.filter((s) => !s.hidden).length;
     const hiddenCount = sites.length - visibleCount;
 
-    const activeLayout: PortfolioLayout = layout ?? (!isMobile && visibleCount >= 25 ? 'table' : 'grid');
+    const activeLayout: PortfolioLayout = layout ?? (!isMobile && visibleCount >= 25 ? 'table' : 'list');
+
+    const runPublic = async (site: PortfolioSite, listing: SiteListing, makePublic: boolean) => {
+        if (!onSetPublic) return;
+        setPublicBusy(site.key);
+        try {
+            await onSetPublic(site, listing, makePublic);
+        } finally {
+            setPublicBusy(null);
+        }
+    };
+    // A first listing puts a site's numbers on a public page: ask once. Everything else applies right away.
+    const onPublicChange = (site: PortfolioSite, listing: SiteListing, makePublic: boolean) => {
+        if (makePublic && !listing.entry) setConfirmSite({ site, listing });
+        else void runPublic(site, listing, makePublic);
+    };
 
     const view: CardView = filter === 'ga4' ? 'traffic' : 'search';
     const [metricState, setMetricState] = useState<{ view: CardView; metric: TotalsMetric } | null>(null);
@@ -209,7 +248,9 @@ export function PortfolioView(props: PortfolioViewProps) {
     }), [sites, visibleCount]);
 
     const available = data ? totalsMetrics(data) : [];
-    const defaultMetric: TotalsMetric = view === 'traffic' && available.includes('users') ? 'users' : available[0] ?? 'clicks';
+    // The lead card talks about visitors when the account has Analytics, so that is the line it starts with; the
+    // Search Console filter starts on clicks.
+    const defaultMetric: TotalsMetric = available.includes('users') && (filter !== 'gsc' || !available.includes('clicks')) ? 'users' : available[0] ?? 'clicks';
     const activeMetric = metric && available.includes(metric) ? metric : defaultMetric;
 
     const menu: SiteMenuActions | undefined = readOnly ? undefined : {
@@ -223,6 +264,10 @@ export function PortfolioView(props: PortfolioViewProps) {
     const firstSyncFailed = state === 'first_sync' && !data?.syncing && Boolean(data?.googleError);
     const comparisonLabel = `previous ${RANGE_LABEL[range].replace('last ', '')}`;
     const showControls = !firstLoad && state !== 'no_google' && state !== 'no_sites';
+    // The side panels: who is online (needs sites with Analytics) and what is public (needs the owner's listings).
+    const showLive = !readOnly && Boolean(liveFor?.length);
+    const showBoard = !readOnly && listings !== undefined;
+    const hasRail = showLive || showBoard;
 
     // ── banner (one at a time: danger > info > neutral) ──
     let banner: React.ReactNode = null;
@@ -259,7 +304,7 @@ export function PortfolioView(props: PortfolioViewProps) {
         <div className={className}>
             <PageHeader
                 title="Portfolio"
-                subtitle={firstLoad ? <span className="inline-block h-4 w-64 skeleton align-middle" aria-hidden /> : <Subtitle data={data} range={range} alerts={readOnly || !data || data.state !== 'ready' ? 0 : data.alerts.length} />}
+                eyebrow={firstLoad ? <span className="inline-block h-3 w-64 skeleton align-middle" aria-hidden /> : <Subtitle data={data} range={range} alerts={readOnly || !data || data.state !== 'ready' ? 0 : data.alerts.length} />}
                 note={note}
                 actions={showControls ? (
                     <>
@@ -310,19 +355,57 @@ export function PortfolioView(props: PortfolioViewProps) {
             ) : state === 'first_sync' || !data ? (
                 <LoadingSkeleton compact={isMobile} withStrip={false} count={6} />
             ) : (
-                <div className="flex flex-col gap-6">
-                    <TotalsStrip
-                        data={data}
-                        metric={activeMetric}
-                        onMetricChange={setMetric}
-                        comparisonLabel={comparisonLabel}
-                        usersLoading={usersLoading}
-                        dimmed={refetching}
-                        compact={isMobile}
-                        trendOpen={trendOpen}
-                        onTrendOpenChange={onTrendOpenChange}
-                    />
+                // Wide screens: the page in two columns, the panels beside it and sticky. Narrower: one column, the
+                // panels after the sites.
+                <div className={cn('grid grid-cols-1 gap-4', hasRail && 'min-[80rem]:grid-cols-[minmax(0,1fr)_280px] min-[80rem]:items-start min-[90rem]:grid-cols-[minmax(0,1fr)_316px]')}>
+                    <div className={cn('@container flex min-w-0 flex-col gap-3', hasRail && 'min-[80rem]:col-start-1 min-[80rem]:row-start-1')}>
+                        <BriefCard
+                            data={data}
+                            metric={activeMetric}
+                            usersLoading={usersLoading}
+                            // The alert's button opens the site (its fixes, while Actions is on).
+                            fixHref={readOnly ? undefined : (a) => `${hrefFor({ slug: a.slug })}${FEATURES.actions ? '/actions' : ''}`}
+                            onOpenAlert={(a) => {
+                                const s = data.sites.find((x) => x.key === a.siteKey);
+                                if (s) onOpenSite?.(s);
+                            }}
+                            ask={!readOnly}
+                            trendOpen={trendOpen}
+                            onTrendOpenChange={onTrendOpenChange}
+                            trendId={TREND_ID}
+                            dimmed={refetching}
+                        />
+                        <MetricTiles
+                            data={data}
+                            metric={activeMetric}
+                            onMetricChange={setMetric}
+                            comparisonLabel={comparisonLabel}
+                            usersLoading={usersLoading}
+                            dimmed={refetching}
+                        />
+                        {trendOpen ? <TrendPanel id={TREND_ID} data={data} metric={activeMetric} compact={isMobile} /> : null}
+                    </div>
 
+                    {hasRail ? (
+                        <aside
+                            aria-label="Live visitors and public status"
+                            className="order-3 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 min-[80rem]:sticky min-[80rem]:top-[72px] min-[80rem]:col-start-2 min-[80rem]:row-span-2 min-[80rem]:row-start-1 min-[80rem]:grid-cols-1"
+                        >
+                            {showLive ? (
+                                <LiveNowCard
+                                    sites={liveFor ?? []}
+                                    siteCount={sites.filter((s) => !s.hidden && s.ga4).length}
+                                    live={live}
+                                    loading={Boolean(liveLoading)}
+                                    hrefFor={hrefFor}
+                                    onOpen={onOpenSite}
+                                />
+                            ) : null}
+                            {showBoard ? <LeaderboardCard entries={listings ?? undefined} loading={listings === null} /> : null}
+                        </aside>
+                    ) : null}
+
+                    <div className={cn('order-2 flex min-w-0 flex-col gap-6', hasRail && 'min-[80rem]:col-start-1 min-[80rem]:row-start-2')}>
                     <section aria-label="Sites" className="flex flex-col gap-4">
                         {/* Phones: the header row has no room for search, so it sits above the list. */}
                         <SearchInput
@@ -372,8 +455,9 @@ export function PortfolioView(props: PortfolioViewProps) {
                                     value={activeLayout}
                                     onChange={(v) => { setLayout(v); saveLayout(v); }}
                                     options={[
+                                        { value: 'list', label: '', icon: Rows3, ariaLabel: 'List' },
                                         { value: 'grid', label: '', icon: LayoutGrid, ariaLabel: 'Cards' },
-                                        { value: 'table', label: '', icon: List, ariaLabel: 'Table' },
+                                        { value: 'table', label: '', icon: Table2, ariaLabel: 'Table' },
                                     ]}
                                 />
                             )}
@@ -393,6 +477,31 @@ export function PortfolioView(props: PortfolioViewProps) {
                             />
                         ) : shown.length === 0 ? (
                             <NoMatch query={q} onClear={() => setQuery('')} filter={filter} onAll={() => onFilterChange('all')} />
+                        ) : activeLayout === 'list' ? (
+                            <SiteRows
+                                sites={shown.slice(0, limit)}
+                                matching={shown.length}
+                                total={visibleCount}
+                                dates={data.dates}
+                                view={view}
+                                syncing={data.syncing}
+                                usersPending={usersLoading}
+                                hrefFor={hrefFor}
+                                onOpen={onOpenSite}
+                                onToggleStar={onToggleStar}
+                                menu={menu}
+                                readOnly={readOnly}
+                                listings={readOnly || !onSetPublic ? undefined : listings}
+                                onPublicChange={onPublicChange}
+                                busyKey={publicBusy}
+                                dimmed={refetching}
+                                footer={shown.length > limit ? (
+                                    <Button variant="secondary" onClick={() => setLimitState({ key: limitKey, n: limit + PAGE })}>
+                                        Show {Math.min(PAGE, shown.length - limit)} more
+                                        <span className="text-fg-muted tabular-nums">· {fmtFull(shown.length - limit)} left</span>
+                                    </Button>
+                                ) : undefined}
+                            />
                         ) : (
                             <>
                                 <div className={cn('grid grid-cols-1 gap-4 transition-opacity duration-180 md:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-4', refetching && 'opacity-60')}>
@@ -431,7 +540,7 @@ export function PortfolioView(props: PortfolioViewProps) {
                                     {showHidden ? 'Hide hidden sites' : `Show ${hiddenCount} hidden ${hiddenCount === 1 ? 'site' : 'sites'}`}
                                 </Button>
                             ) : null}
-                            {exportHref && activeLayout === 'grid' ? (
+                            {exportHref && activeLayout !== 'table' ? (
                                 <Button asChild variant="secondary" size="sm" icon={Download}><a href={exportHref} download>Export CSV</a></Button>
                             ) : null}
                         </div>
@@ -451,8 +560,25 @@ export function PortfolioView(props: PortfolioViewProps) {
                             }}
                         />
                     )}
+                    </div>
                 </div>
             )}
+
+            <ConfirmModal
+                open={confirmSite !== null}
+                onOpenChange={(o) => { if (!o && publicBusy === null) setConfirmSite(null); }}
+                title={confirmSite ? `List ${confirmSite.site.label} on the public leaderboard?` : 'List this site?'}
+                description="We check in Search Console that you own it. It then shows on the public board with its visitor numbers from Google Analytics and a dofollow link to your site. You choose what is shown, and you can make it private again at any time."
+                confirmLabel="List it publicly"
+                danger={false}
+                loading={publicBusy !== null}
+                onConfirm={async () => {
+                    const c = confirmSite;
+                    if (!c) return;
+                    await runPublic(c.site, c.listing, true);
+                    setConfirmSite(null);
+                }}
+            />
 
             {onSavePairing ? (
                 <PairingDialog
@@ -481,10 +607,18 @@ function NoMatch({ query, onClear, filter, onAll }: { query: string; onClear: ()
     return <EmptyState variant="inline" title="No sites here" actions={<Button size="sm" onClick={onAll}>Show all sites</Button>} />;
 }
 
+/** The page's shape while it loads: the lead card, the tiles, then site cards. */
 function LoadingSkeleton({ compact, withStrip = true, count = 6 }: { compact?: boolean; withStrip?: boolean; count?: number }) {
     return (
-        <div className="flex flex-col gap-6" aria-busy="true" aria-label="Loading portfolio">
-            {withStrip ? <div className="h-[60px] rounded-card border border-border-subtle bg-surface p-2"><span className="block h-full w-full skeleton" /></div> : null}
+        <div className="flex flex-col gap-4" aria-busy="true" aria-label="Loading portfolio">
+            {withStrip ? (
+                <>
+                    <div className="h-[236px] rounded-[24px] bg-ink p-6"><span className="block h-4 w-28 rounded-full bg-white/10" /><span className="mt-4 block h-8 w-2/5 rounded-lg bg-white/10" /><span className="mt-2 block h-8 w-1/3 rounded-lg bg-white/10" /></div>
+                    <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-5">
+                        {Array.from({ length: 5 }, (_, i) => <div key={i} className="h-[118px] rounded-[22px] border border-border-subtle bg-surface p-4"><span className="block h-3 w-16 skeleton" /><span className="mt-3 block h-7 w-20 skeleton" /></div>)}
+                    </div>
+                </>
+            ) : null}
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-4">
                 {Array.from({ length: count }, (_, i) => <SiteCardSkeleton key={i} compact={compact} delay={0} />)}
             </div>

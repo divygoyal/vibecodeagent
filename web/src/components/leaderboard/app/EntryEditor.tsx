@@ -29,7 +29,7 @@ import { SlotsEditor } from './SlotsEditor';
 // Separators only where the status fits on one line: on phones it wraps and a line ended on a stray "·" (round 5 judge).
 const Dot = () => <span aria-hidden className="text-fg-muted max-md:hidden">·</span>;
 
-const FIELD = 'tc-control w-full rounded-control border border-border bg-surface px-3 text-body text-fg placeholder:text-fg-faint transition-[border-color,box-shadow] duration-120 hover:border-border-strong focus:border-focus focus:ring-2 focus:ring-focus/25 focus:outline-none';
+const FIELD = 'field w-full text-body';
 
 interface Draft {
     startup_name: string;

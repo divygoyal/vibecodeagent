@@ -9,7 +9,7 @@ export const contentType = 'image/png';
 export const size = { width: 1200, height: 630 };
 
 // Raw token values (an image cannot read CSS variables). Light, like the public pages.
-const C = { bg: '#f6f7f9', card: '#ffffff', border: '#dde1e7', fg: '#171a20', muted: '#636b78', brand: '#0d3a2c', brandSoft: '#ebfbf4', brandText: '#157459', users: '#5b4fe0', up: '#157f3c', down: '#c92a2a' };
+const C = { bg: '#f2f3ef', card: '#ffffff', border: '#d8dbd3', fg: '#0f1012', muted: '#5c6168', chip: '#eceee8', brandSoft: '#eff9d5', brandText: '#3a5a00', line: '#0f1012', fill: '#c8f169', up: '#4a7300', down: '#c92a2a' };
 
 function sparkPath(values: Array<number | null>, w: number, h: number): { line: string; area: string } | null {
     const pts = values.map((v, i) => ({ v, i })).filter((p): p is { v: number; i: number } => p.v !== null);
@@ -64,7 +64,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
                                     {e?.verification.level === 'owner' ? <OgTick size={20} color={C.brandText} /> : null}
                                     <span style={{ display: 'flex' }}>{e?.verification.level === 'owner' ? 'Owner verified in Search Console' : e ? e.verification.label : 'Not listed'}</span>
                                 </span>
-                                {e?.category ? <span style={{ display: 'flex', fontSize: 20, padding: '8px 16px', borderRadius: 999, background: '#eff1f4', color: C.muted }}>{e.category}</span> : null}
+                                {e?.category ? <span style={{ display: 'flex', fontSize: 20, padding: '8px 16px', borderRadius: 999, background: C.chip, color: C.muted }}>{e.category}</span> : null}
                             </div>
                             <div style={{ display: 'flex', flexDirection: 'column' }}>
                                 {name.lines.map((line, i) => (
@@ -86,8 +86,8 @@ export default async function Image({ params }: { params: Promise<{ id: string }
                         </div>
                         {spark ? (
                             <svg width={RIGHT_W} height="150" viewBox={`0 0 ${RIGHT_W} 150`} style={{ display: 'flex' }}>
-                                <path d={spark.area} fill={C.users} fillOpacity="0.12" />
-                                <path d={spark.line} fill="none" stroke={C.users} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                                <path d={spark.area} fill={C.fill} fillOpacity="0.4" />
+                                <path d={spark.line} fill="none" stroke={C.line} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
                             </svg>
                         ) : <div style={{ display: 'flex' }} />}
                     </div>

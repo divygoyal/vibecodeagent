@@ -3,6 +3,8 @@ import {
     type LucideIcon,
 } from 'lucide-react';
 
+import { FEATURES } from '@/lib/features';
+
 /** Site sections under /dashboard/s/[host] (DESIGN 4.1, 4.3). '' is the overview. */
 export type SiteSection = '' | 'traffic' | 'search' | 'pages' | 'actions';
 
@@ -17,7 +19,8 @@ export const SITE_NAV: SiteNavItem[] = [
     { section: 'traffic', label: 'Traffic', icon: Users },
     { section: 'search', label: 'Search', icon: Search },
     { section: 'pages', label: 'Pages', icon: FileText },
-    { section: 'actions', label: 'Actions', icon: ListChecks },
+    // Actions (the ranked fixes) is switched off: lib/features.ts.
+    ...(FEATURES.actions ? [{ section: 'actions' as const, label: 'Actions', icon: ListChecks }] : []),
 ];
 
 export interface NavItem {
@@ -31,15 +34,19 @@ export interface NavItem {
 export const PORTFOLIO_ITEM: NavItem = { href: '/dashboard', label: 'Portfolio', icon: LayoutGrid };
 export const MAIN_ITEMS: NavItem[] = [
     { href: '/dashboard/dashboards', label: 'Dashboards', icon: LayoutDashboard },
-    { href: '/dashboard/ask', label: 'Ask', icon: Sparkles, match: ['/dashboard/ai-chat'] },
+    // The in-app Ask chat is switched off (lib/features.ts): the AI is the connector under Grow, Connect AI.
+    ...(FEATURES.ask ? [{ href: '/dashboard/ask', label: 'Ask', icon: Sparkles, match: ['/dashboard/ai-chat'] }] : []),
 ];
+const CONNECT_AI_ITEM: NavItem = { href: '/dashboard/connect-ai', label: 'Connect AI', icon: Plug };
+
 export const GROW_ITEMS: NavItem[] = [
     { href: '/dashboard/leaderboard', label: 'Leaderboard', icon: Trophy },
-    { href: '/dashboard/connect-ai', label: 'Connect AI', icon: Plug },
+    // With plans switched off (lib/features.ts) Connect AI moves down into Plan's place, so it is listed once.
+    ...(FEATURES.plans ? [CONNECT_AI_ITEM] : []),
 ];
 export const BOTTOM_ITEMS: NavItem[] = [
     { href: '/dashboard/settings', label: 'Settings', icon: Settings },
-    { href: '/dashboard/plan', label: 'Plan', icon: CreditCard },
+    FEATURES.plans ? { href: '/dashboard/plan', label: 'Plan', icon: CreditCard } : CONNECT_AI_ITEM,
     { href: '/dashboard/support', label: 'Support', icon: LifeBuoy },
     { href: '/dashboard/docs', label: 'Docs', icon: BookOpen },
 ];
@@ -59,7 +66,7 @@ export const ROUTE_TITLES: [prefix: string, title: string][] = [
     ['/dashboard/styleguide', 'Styleguide'],
     ['/dashboard/analytics', 'Traffic'],
     ['/dashboard/seo', 'Search'],
-    ['/dashboard/audit', 'Actions'],
+    ['/dashboard/audit', 'Search'],
 ];
 
 export function routeTitle(pathname: string): string | null {

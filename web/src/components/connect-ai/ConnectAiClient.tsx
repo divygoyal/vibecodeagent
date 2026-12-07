@@ -9,6 +9,7 @@ import {
     Badge, Banner, Button, Card, CardHeader, Checkbox, ConfirmModal, EmptyState, Modal, Pill, Select, Skeleton, Switch, Table, VerifiedBadge,
     type TableColumn,
 } from '@/components/ui';
+import { Stage } from '@/components/ui/Stage';
 import { PageHeader } from '@/components/shell/PageHeader';
 import { CodeBlock, CopyButton } from './CopyButton';
 import { SetupTabs } from './SetupTabs';
@@ -104,7 +105,12 @@ function resultLabel(status: string): string {
     return words ? words[0].toUpperCase() + words.slice(1) : 'Error';
 }
 
-export function ConnectAiClient({ endpoint, enabled }: { endpoint: string; enabled: boolean }) {
+export function ConnectAiClient({ endpoint, liveEndpoint, enabled }: {
+    endpoint: string;
+    /** The live product's address, shown as a note when this server is a developer's own machine. */
+    liveEndpoint?: string;
+    enabled: boolean;
+}) {
     const { data, error, isLoading, mutate } = useSWR<Data>(enabled ? '/api/ai-connections' : null, fetcher);
     const [busy, setBusy] = useState<string | null>(null);
     const [confirm, setConfirm] = useState<Confirm | null>(null);
@@ -191,13 +197,22 @@ export function ConnectAiClient({ endpoint, enabled }: { endpoint: string; enabl
                 </Banner>
             ) : null}
 
-            <Card>
-                <CardHeader as="h2" title="Server URL" description="Paste this into your AI app and sign in when it asks. API keys below are only for apps without OAuth." />
-                <div className="flex items-center gap-2 rounded-control border border-border-subtle bg-surface-sunken p-2 pl-3">
-                    <code className="min-w-0 flex-1 truncate font-mono text-[14px] text-fg">{url}</code>
-                    <CopyButton text={url} size="md" />
+            {/* The one thing to take from this page, on the ink stage: the address in the mono face, the lime button to copy it. */}
+            <Stage aria-labelledby="server-url" className="p-5 md:p-6">
+                <h2 id="server-url" className="tc-stage-eyebrow eyebrow"><Plug aria-hidden size={13} strokeWidth={2} className="stroke-keep text-accent" />Server URL</h2>
+                <div className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-3">
+                    <code className="min-w-0 flex-1 basis-64 font-mono text-[18px] leading-tight font-medium tracking-[-0.02em] break-all text-white md:text-[22px]">{url}</code>
+                    <CopyButton text={url} size="lg" variant="accent" className="shrink-0" />
                 </div>
-            </Card>
+                <p className="tc-stage-p mt-3.5 max-w-[64ch]!">Paste this into your AI app and sign in when it asks. API keys below are only for apps without OAuth.</p>
+                {liveEndpoint && liveEndpoint !== url ? (
+                    // A developer's own machine: say so, or "localhost" reads as the product's address.
+                    <p className="mt-3 max-w-[64ch] rounded-[14px] bg-white/[0.07] px-3.5 py-2.5 text-body-sm text-ink-fg-2 ring-1 ring-white/10">
+                        This is a local server, so the address above only works for apps on this computer (Claude Code, Cursor). The live one is{' '}
+                        <code className="font-mono text-[var(--tc-lime-300)]">{liveEndpoint}</code>.
+                    </p>
+                ) : null}
+            </Stage>
 
             {/* Setup first (round 5 judge): with nothing connected, setting up is the page's job; the pitch follows. */}
             <Card>
@@ -249,7 +264,7 @@ export function ConnectAiClient({ endpoint, enabled }: { endpoint: string; enabl
                         <div className="space-y-4">
                             {PROMPT_GROUPS.map((g) => (
                                 <div key={g.job}>
-                                    <h4 className="text-caption uppercase tracking-[0.04em] text-fg-muted">{g.job}</h4>
+                                    <h4 className="eyebrow text-fg-muted">{g.job}</h4>
                                     <ul className="mt-1 divide-y divide-border-subtle">
                                         {g.prompts.map((p) => (
                                             <li key={p} className="flex items-center gap-3 py-2">
@@ -272,7 +287,7 @@ export function ConnectAiClient({ endpoint, enabled }: { endpoint: string; enabl
                         as="h2"
                         title="Connected apps"
                         description="Apps you approved. Revoking signs them out within seconds."
-                        actions={grants.length > 1 ? <Button size="sm" variant="ghost" className="text-down" onClick={() => setConfirm({ title: 'Revoke every connected app?', description: 'Each app has to be approved again before it can read your data.', label: 'Revoke all', ok: 'All apps revoked', run: () => send('/api/ai-connections/revoke-all', 'POST', {}) })}>Revoke all</Button> : undefined}
+                        actions={grants.length > 1 ? <Button size="sm" variant="ghost" className="text-down hover:text-down" onClick={() => setConfirm({ title: 'Revoke every connected app?', description: 'Each app has to be approved again before it can read your data.', label: 'Revoke all', ok: 'All apps revoked', run: () => send('/api/ai-connections/revoke-all', 'POST', {}) })}>Revoke all</Button> : undefined}
                     />
                     {isLoading ? (
                         <div className="space-y-3"><Skeleton className="h-16" /><Skeleton className="h-16" /></div>
@@ -319,9 +334,9 @@ export function ConnectAiClient({ endpoint, enabled }: { endpoint: string; enabl
                         <>
                             <dl className="grid grid-cols-3 gap-3">
                                 {([['Last 24 h', data?.usage?.calls_24h ?? 0], ['Last 30 days', data?.usage?.calls_30d ?? 0], ['Errors, 30 d', data?.usage?.errors_30d ?? 0]] as const).map(([label, v]) => (
-                                    <div key={label} className="rounded-control border border-border-subtle bg-surface-sunken p-3">
-                                        <dt className="text-meta text-fg-muted">{label}</dt>
-                                        <dd className="mt-1 text-stat text-fg">{v.toLocaleString('en')}</dd>
+                                    <div key={label} className="rounded-[16px] bg-surface-sunken px-3.5 py-3">
+                                        <dt className="eyebrow truncate text-fg-muted">{label}</dt>
+                                        <dd className="mt-1.5 text-stat-md text-fg tabular-nums">{v.toLocaleString('en')}</dd>
                                     </div>
                                 ))}
                             </dl>
@@ -392,7 +407,7 @@ export function ConnectAiClient({ endpoint, enabled }: { endpoint: string; enabl
                 <div className="space-y-4">
                     <label className="block space-y-1.5">
                         <span className="text-body-sm font-medium text-fg">Name</span>
-                        <input value={keyName} onChange={(e) => setKeyName(e.target.value)} maxLength={60} placeholder="e.g. Cursor on my laptop" className="h-9 w-full rounded-control border border-border bg-surface px-3 text-body text-fg placeholder:text-fg-faint focus:border-focus focus:outline-none" />
+                        <input value={keyName} onChange={(e) => setKeyName(e.target.value)} maxLength={60} placeholder="e.g. Cursor on my laptop" className="field h-9 w-full text-body" />
                     </label>
                     <Select
                         label="Expires:"

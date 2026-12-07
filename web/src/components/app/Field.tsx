@@ -3,20 +3,20 @@
 import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react';
 import { AlertCircle } from 'lucide-react';
 
-import { cn } from '@/lib/cn';
+import { cn, cnOver } from '@/lib/cn';
 
-/** Classes shared by text inputs and textareas (DESIGN 3.9 control look). */
-export const inputClasses =
-    'tc-control w-full rounded-control border border-border bg-surface px-3 text-body text-fg placeholder:text-fg-faint ' +
-    'transition-colors duration-120 hover:border-border-strong focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-50 ' +
-    'aria-[invalid=true]:border-down';
+/**
+ * Classes shared by text inputs and textareas: the app's `field` (styles/tokens.css: hairline, 12px corners, and
+ * while typing an ink border with a soft halo), full width, body text.
+ */
+export const inputClasses = 'field w-full text-body';
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...rest }, ref) {
-    return <input ref={ref} className={cn(inputClasses, 'h-9', className)} {...rest} />;
+    return <input ref={ref} className={cnOver([inputClasses, 'h-9'], className)} {...rest} />;
 });
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea({ className, rows = 3, ...rest }, ref) {
-    return <textarea ref={ref} rows={rows} className={cn(inputClasses, 'resize-y py-2 leading-5', className)} {...rest} />;
+    return <textarea ref={ref} rows={rows} className={cnOver([inputClasses, 'resize-y py-2 leading-5'], className)} {...rest} />;
 });
 
 export interface FieldProps {
@@ -35,7 +35,7 @@ export function Field({ label, description, error, required, children, className
     const descId = description || error ? `${id}-desc` : undefined;
     return (
         <div className={cn('space-y-1.5', className)}>
-            <label htmlFor={id} className="block text-body font-medium text-fg">
+            <label htmlFor={id} className="block text-body font-bold text-fg">
                 {label}
                 {required ? <span aria-hidden className="ml-0.5 text-down">*</span> : null}
             </label>

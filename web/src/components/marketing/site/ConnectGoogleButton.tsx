@@ -17,8 +17,8 @@ export interface ConnectGoogleButtonProps {
     /** Where Google sign-in returns to. A `?callbackUrl=` on the current page wins (sign-in page is `/`). */
     callbackUrl?: string;
     size?: ButtonSize;
-    variant?: 'primary' | 'secondary' | 'google';
-    /** Show the Google "G" (on a white disc for the primary variant). */
+    variant?: 'primary' | 'accent' | 'secondary' | 'google';
+    /** Show the Google "G" (on a white tile for the filled variants). */
     mark?: boolean;
     className?: string;
     onNavigate?: () => void;
@@ -73,8 +73,8 @@ export function ConnectGoogleButton({
     return (
         <Button variant={variant} size={size} loading={loading} onClick={start} className={className} aria-label={loading ? 'Signing in with Google' : undefined}>
             {mark && !loading ? (
-                variant === 'primary' ? (
-                    <span aria-hidden className={cn('-ml-1 inline-flex items-center justify-center rounded-full bg-white', size === 'xl' ? 'size-7' : 'size-6')}>
+                variant === 'primary' || variant === 'accent' ? (
+                    <span aria-hidden className={cn('inline-flex items-center justify-center bg-white', size === 'xl' ? '-ml-2.5 size-[30px] rounded-[9px]' : size === 'lg' ? '-ml-2 size-7 rounded-lg' : '-ml-1.5 size-6 rounded-[7px]')}>
                         <GoogleMark size={gSize - 2} />
                     </span>
                 ) : (

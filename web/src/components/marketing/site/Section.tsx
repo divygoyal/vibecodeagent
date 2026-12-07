@@ -30,9 +30,9 @@ export function Section({
 }
 
 /**
- * Eyebrow + section title (display-sm) + lead description. The eyebrow is plain
- * pine text (round 2, critique #15): one eyebrow style on every marketing page,
- * no grey pill above every heading.
+ * Eyebrow + section title (display-sm) + lead description. The eyebrow is small
+ * spaced capitals in the muted text colour: one eyebrow style on every marketing
+ * page, no pill above every heading.
  */
 export function SectionHeading({
     id,
@@ -53,7 +53,7 @@ export function SectionHeading({
 }) {
     return (
         <div className={cn(align === 'center' ? 'mx-auto max-w-[720px] text-center' : 'max-w-[720px]', className)}>
-            {eyebrow ? <p className="mb-3 text-body-sm font-medium text-brand-text">{eyebrow}</p> : null}
+            {eyebrow ? <p className="mb-3 text-[11px] leading-4 font-bold tracking-[0.15em] text-fg-muted uppercase">{eyebrow}</p> : null}
             <H id={id} className={cn('text-balance text-fg', H === 'h1' ? 'text-display-sm md:text-display' : 'text-[1.875rem] leading-9 font-semibold tracking-[-0.025em] md:text-display-sm')}>
                 {title}
             </H>
@@ -64,22 +64,12 @@ export function SectionHeading({
     );
 }
 
-/** A simple browser frame around real product UI (DESIGN 2.8). */
+/** A thin ink frame around real product UI: no browser chrome, just an even bezel (the address is read out only). */
 export function BrowserFrame({ url, children, className, bodyClassName }: { url: string; children: ReactNode; className?: string; bodyClassName?: string }) {
     return (
-        <div className={cn('overflow-hidden rounded-panel border border-border-subtle bg-surface shadow-card', className)}>
-            <div className="flex h-10 items-center gap-3 border-b border-border-subtle bg-surface px-4">
-                <div aria-hidden className="flex gap-1.5">
-                    <span className="size-2.5 rounded-full bg-border" />
-                    <span className="size-2.5 rounded-full bg-border" />
-                    <span className="size-2.5 rounded-full bg-border" />
-                </div>
-                <div className="mx-auto flex h-6 min-w-0 max-w-[360px] flex-1 items-center justify-center rounded-full bg-subtle px-3 font-mono text-caption text-fg-muted">
-                    <span className="truncate">{url}</span>
-                </div>
-                <div aria-hidden className="w-[42px]" />
-            </div>
-            <div className={cn('bg-canvas', bodyClassName)}>{children}</div>
+        <div className={cn('rounded-panel bg-ink p-2 shadow-frame md:p-3', className)}>
+            <span className="sr-only">{url}</span>
+            <div className={cn('overflow-hidden rounded-[20px] bg-canvas', bodyClassName)}>{children}</div>
         </div>
     );
 }

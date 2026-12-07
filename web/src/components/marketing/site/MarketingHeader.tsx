@@ -57,7 +57,7 @@ export function MarketingHeader() {
     return (
         <header
             className={cn(
-                'sticky top-0 z-30 border-b bg-surface transition-[border-color] duration-120',
+                'sticky top-0 z-30 border-b bg-canvas/85 backdrop-blur-md transition-[border-color] duration-120',
                 scrolled ? 'border-border-subtle' : 'border-transparent',
             )}
         >
@@ -73,8 +73,8 @@ export function MarketingHeader() {
                                 href={link.href}
                                 aria-current={active ? 'page' : undefined}
                                 className={cn(
-                                    'rounded-control px-2.5 py-2 text-body font-medium whitespace-nowrap transition-colors duration-120',
-                                    active ? 'text-fg' : 'text-fg-secondary hover:bg-subtle hover:text-fg',
+                                    'rounded-full px-3 py-2 text-[13.5px] leading-5 font-semibold whitespace-nowrap transition-colors duration-120',
+                                    active ? 'bg-surface text-fg' : 'text-fg-secondary hover:bg-surface hover:text-fg',
                                 )}
                             >
                                 {link.label}

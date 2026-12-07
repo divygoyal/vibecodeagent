@@ -112,7 +112,7 @@ test('badge SVG escapes names, follows privacy and themes', () => {
     assert.ok(svg.includes('12.3K'));
     assert.ok(svg.includes('#ffffff'));
     const dark = badgeSvg({ data: base, variant: 'minimal', theme: 'dark' });
-    assert.ok(dark.includes('#15171c'));
+    assert.ok(dark.includes('#131417'));
     const banded = badgeSvg({ data: { ...base, visitors: { mode: 'range', label: '10K–50K', delta_pct: 3 } }, variant: 'stats', theme: 'light' });
     assert.ok(banded.includes('10K–50K'));
     assert.ok(!banded.includes('12345') && !banded.includes('12.3K'));

@@ -262,7 +262,7 @@ export function IndexingTab() {
     };
     const coverageHref = site.gsc ? `https://search.google.com/search-console/index?resource_id=${encodeURIComponent(site.gsc)}` : null;
     return (
-        <div className="flex flex-col gap-4">
+        <div className="stagger flex flex-col gap-4">
             <TopPagesStatus />
             <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
                 <Card>
@@ -270,7 +270,7 @@ export function IndexingTab() {
                     <form className="flex flex-col gap-2 sm:flex-row" onSubmit={(e) => { e.preventDefault(); if (url.trim()) void inspect(url.trim()); }}>
                         <label className="sr-only" htmlFor="inspect-url">URL</label>
                         <input id="inspect-url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com/page" inputMode="url"
-                            className="h-9 min-w-0 flex-1 rounded-control border border-border bg-surface px-3 text-body text-fg placeholder:text-fg-faint focus-visible:outline-2 focus-visible:outline-focus" />
+                            className="field h-9 min-w-0 flex-1 text-body" />
                         <Button type="submit" variant="primary" icon={FileSearch} loading={busy} disabled={!url.trim()}>Inspect</Button>
                     </form>
                     {err ? <Banner variant="danger" className="mt-3">{err}</Banner> : null}

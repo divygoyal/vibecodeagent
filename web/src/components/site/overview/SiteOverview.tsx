@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useMemo } from 'react';
 import { useSWRConfig } from 'swr';
-import { AlertTriangle, ArrowRight, CheckCircle2, CloudOff, RotateCw, TrendingUp } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Check, CheckCircle2, CloudOff, RotateCw, TrendingUp } from 'lucide-react';
 
 import { fmtFull } from '@/lib/format';
 import { Button } from '@/components/ui/Button';
@@ -16,12 +16,14 @@ import { ActionList, ActionRow } from '../ActionCard';
 import { siteAnomalies, windowText } from '../lib/anomalies';
 import type { Ga4Summary, GscRowsResponse, GscSummary } from '../lib/types';
 import { SiteHeader } from '../SiteHeader';
+import { FEATURES } from '@/lib/features';
 import { AskButton, LoadError } from '../SiteStates';
-import { SearchSummary, SectionCard, TrafficSummary } from '../SummaryPanels';
+import { SectionCard } from '../SummaryPanels';
 import { PagesCard, SearchBreakdownCard, SourcesCard, TechCard } from '../breakdown/Cards';
 import { GeoCard } from '../breakdown/GeoCard';
 import { PageRows } from '../pages/PageRows';
 import { SearchVsTrafficCard } from './SearchVsTrafficCard';
+import { SiteLead } from './SiteLead';
 import { useSiteActions } from '../useSiteActions';
 import { useGa4, useGsc, useSite, useSiteRange, type SiteQuery } from '../useSiteData';
 
@@ -79,18 +81,19 @@ function GoogleOutage({ outage }: { outage: ReturnType<typeof useGoogleOutage> }
     );
 }
 
-/** Site overview (DESIGN 5.4): GA4 and Search Console side by side for one site. */
+/**
+ * Site overview (DESIGN 5.4): one site's traffic and search. It opens on the ink stage (what changed, with the chart
+ * of the chosen metric) and the metric tiles; the breakdowns, alerts and the fix list follow.
+ */
 export function SiteOverview() {
     const site = useSite();
-    const { host, hasGa4, hasGsc, label } = site;
-    const askSite = { ga4: site.ga4, gsc: site.gsc };
-    const searchFirst = hasGsc && !hasGa4;
+    const { hasGa4, hasGsc } = site;
     const outage = useGoogleOutage();
+    // Ask AI is on the stage ("Ask AI why"), so the header keeps only the date controls.
     const header = (
         <SiteHeader
             both
             source={hasGa4 && hasGsc ? 'Search + traffic' : hasGsc ? 'Search Console only' : 'Google Analytics only'}
-            actions={<AskButton prompt={`Give me a quick health check of ${site.siteHost ?? label}: what changed in traffic and search, and what should I fix first?`} site={askSite} label="Ask AI about this site" from="site:overview" />}
         />
     );
 
@@ -104,7 +107,7 @@ export function SiteOverview() {
     }
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="stagger flex flex-col gap-6">
             {header}
             {outage.any ? (
                 <Banner variant="warn" title={outageText(outage).title}
@@ -112,19 +115,7 @@ export function SiteOverview() {
                     {outageText(outage).body} Its cards, alerts and tasks are missing until it answers.
                 </Banner>
             ) : null}
-            <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-                {searchFirst ? (
-                    <>
-                        <SearchSummary href={siteHref(host, 'search')} />
-                        <TrafficSummary href={siteHref(host, 'traffic')} />
-                    </>
-                ) : (
-                    <>
-                        <TrafficSummary href={siteHref(host, 'traffic')} />
-                        <SearchSummary href={siteHref(host, 'search')} />
-                    </>
-                )}
-            </div>
+            <SiteLead />
             {hasGa4 && hasGsc ? <SearchVsTrafficCard /> : null}
             {/* Cards in a row share one height (the shorter one's list grows, "View all" at the bottom). */}
             <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
@@ -135,9 +126,9 @@ export function SiteOverview() {
                 <GeoCard className="xl:col-span-2" />
                 {hasGa4 && hasGsc ? <SearchBreakdownCard /> : hasGa4 ? <TechCard /> : <AppearanceHint />}
             </div>
-            {/* Alerts: anomalies only (one line when there are none); the fix list below holds the tasks. */}
+            {/* Alerts: anomalies only (one line when there are none); the fix list below holds the tasks (off with Actions). */}
             <AlertsCard />
-            <NextActionsCard />
+            {FEATURES.actions ? <NextActionsCard /> : null}
         </div>
     );
 }
@@ -174,7 +165,7 @@ function AlertsCard() {
     const gsc = useGsc<GscSummary>(site.hasGsc ? 'summary' : null);
     const ga = useGa4<Ga4Summary>(site.hasGa4 ? 'summary' : null);
     const queries = useGsc<GscRowsResponse>(site.hasGsc && compareOn ? 'queries' : null);
-    const { open } = useSiteActions({ includeAudit: true });
+    const { open } = useSiteActions({ includeAudit: true, enabled: FEATURES.actions });
     const outage = useGoogleOutage();
     const gscWindow = useMemo(() => ({ start: dr.resolvedSearch.start, end: gsc.data?.lastDate ?? dr.resolvedSearch.end, prevStart: dr.resolvedSearch.prevStart, prevEnd: dr.resolvedSearch.prevEnd }), [dr.resolvedSearch, gsc.data?.lastDate]);
     const list = useMemo(() => siteAnomalies({
@@ -206,9 +197,10 @@ function AlertsCard() {
     }
     if (list.length === 0) {
         return (
-            <Card as="section" padding="sm" aria-label="Alerts" className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                <CheckCircle2 aria-hidden size={16} className="shrink-0 text-up" />
-                <h3 className="text-body-sm font-medium text-fg">No unusual changes</h3>
+            <Card as="section" padding="none" aria-label="Alerts" className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
+                {/* All clear: the lime disc with the ink tick. */}
+                <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-accent-fg"><Check size={14} strokeWidth={2.6} className="stroke-keep" /></span>
+                <h3 className="text-body font-bold text-fg">No unusual changes</h3>
                 <p className="text-meta text-fg-muted">{span} · we flag swings of 20% or more, unusual days and queries that drop off page one</p>
             </Card>
         );
@@ -253,27 +245,36 @@ function NextActionsCard() {
     // Some Google reports failed on the server: the list holds only what could be checked (audit #5).
     const partial = actions.data?.partial.length ? actions.data.partial : null;
     const missing = partial ? [partial.some((p) => p.startsWith('Search')) ? 'Search' : null, partial.some((p) => p.startsWith('Analytics')) ? 'traffic' : null].filter(Boolean).join(' and ') : '';
+    // A heading over a stack of fix cards (each task is its own card, as on the Actions page), not a card of rows.
     return (
-        <SectionCard
-            title="What to fix next"
-            description={settled ? (open.length > top.length ? `Top ${top.length} of ${fmtFull(open.length)} open tasks, ranked by expected impact` : `${fmtFull(open.length)} open ${open.length === 1 ? 'task' : 'tasks'}, ranked by expected impact`) : 'Ranked from your search and traffic data'}
-            actions={<Button asChild size="sm" variant="ghost" trailingIcon={ArrowRight}><Link href={siteHref(site.host, 'actions')}>{settled && open.length ? `All ${fmtFull(open.length)} actions` : 'All actions'}</Link></Button>}
-        >
+        <section aria-label="What to fix next" className="flex min-w-0 flex-col gap-3">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+                <div className="min-w-0">
+                    <h2 className="text-title text-fg">What to fix next</h2>
+                    <p className="text-meta text-fg-muted">
+                        {settled ? (open.length > top.length ? `Top ${top.length} of ${fmtFull(open.length)} open tasks, ranked by expected impact` : `${fmtFull(open.length)} open ${open.length === 1 ? 'task' : 'tasks'}, ranked by expected impact`) : 'Ranked from your search and traffic data'}
+                    </p>
+                </div>
+                <Button asChild size="sm" variant="secondary" trailingIcon={ArrowRight}><Link href={siteHref(site.host, 'actions')}>{settled && open.length ? `All ${fmtFull(open.length)} actions` : 'All actions'}</Link></Button>
+            </div>
             {partial ? (
-                <p className="-mt-1 mb-3 flex items-start gap-1.5 text-meta text-fg-muted">
+                <p className="flex items-start gap-1.5 text-meta text-fg-muted">
                     <AlertTriangle aria-hidden size={14} className="mt-px shrink-0 text-warn" />
                     {missing ? `${missing.charAt(0).toUpperCase()}${missing.slice(1)} tasks are missing until Google answers.` : 'Some tasks are missing until Google answers.'}
                 </p>
             ) : null}
             {actions.state === 'error' ? <LoadError error={actions.error} onRetry={actions.mutate} /> : !ready ? (
-                <div className="space-y-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-9" />)}</div>
+                <div className="flex flex-col gap-2.5">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-[68px] rounded-[22px]" />)}</div>
             ) : top.length === 0 && partial ? null : top.length === 0 ? (
-                <EmptyState variant="inline" icon={CheckCircle2} title="Nothing urgent to fix" description="We look for decaying pages, near-page-one queries, low CTR, cannibalization and traffic drops." />
+                <Card padding="none">
+                    <EmptyState variant="inline" icon={CheckCircle2} title="Nothing urgent to fix" description="We look for decaying pages, near-page-one queries, low CTR, cannibalization and traffic drops." />
+                </Card>
             ) : (
-                <ActionList className="-mx-5 -mb-5 border-t border-border-subtle">
-                    {top.map((a) => (
+                <ActionList>
+                    {top.map((a, i) => (
                         <ActionRow
                             key={a.id}
+                            rank={i + 1}
                             action={a}
                             site={{ ga4: site.ga4, gsc: site.gsc, siteHost: site.siteHost }}
                             canSave={!saveUnavailable}
@@ -282,6 +283,6 @@ function NextActionsCard() {
                     ))}
                 </ActionList>
             )}
-        </SectionCard>
+        </section>
     );
 }

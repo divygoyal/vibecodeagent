@@ -52,6 +52,7 @@ export const DEMO_API_RULES: RouteRule[] = [
     // ── Portfolio, sites, inventory ──
     R('/api/portfolio', READ),
     R('/api/portfolio/pairs', READ),
+    R('/api/portfolio/live', READ),
     R('/api/portfolio/export.csv', READ),
     // Sync only reads the demo generator (no Google, no money) and keeps the shared snapshot fresh.
     R('/api/portfolio/sync', { POST: 'allow' }),

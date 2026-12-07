@@ -20,16 +20,16 @@ const DECORATIVE = new Set<WidgetDef['type']>(['text', 'image', 'section']);
 export const MAX_KPIS_PER_PAGE = 6;
 export const MAX_CHARTS_PER_PAGE = 3;
 
-const PRODUCT_ACCENT = '#0d3a2c';
+const PRODUCT_ACCENT = '#0f1012';
 
 /** metricColor gives a CSS variable; pictures need a hex. Same palette as lib/metrics (light mode). */
 const HEX_OF: Record<string, string> = {
-    clicks: '#1f5bd6', impressions: '#b77be6', ctr: '#0e8f7a', position: '#d9730d', users: '#5b4fe0', sessions: '#2f7bd9',
+    clicks: '#0f1012', impressions: '#b77be6', ctr: '#0e8f7a', position: '#d9730d', users: '#5f8f0c', sessions: '#2f7bd9',
     pageviews: '#8a63d2', conversions: '#12795a', revenue: '#b8860b', ai: '#c2410c',
 };
 export function metricHex(id: string): string {
     const key = getMetric(id)?.colorKey ?? 'sessions';
-    return HEX_OF[key] ?? '#1f5bd6';
+    return HEX_OF[key] ?? '#0f1012';
 }
 
 const okOf = (r: DashboardQueryResponse['results'][string] | undefined): WidgetResultOk | null => (!r ? null : r.status === 'ok' ? r : r.stale ?? null);

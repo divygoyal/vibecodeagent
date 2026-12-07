@@ -3,7 +3,6 @@
 import { useMemo, useState } from 'react';
 
 import { fmtFull, fmtPercent } from '@/lib/format';
-import { METRICS } from '@/lib/metrics';
 import { Banner } from '@/components/ui/Banner';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -41,7 +40,7 @@ export function EventsTab() {
     const t = summary.data?.totals;
     const prev = compareOn ? summary.data?.previous ?? null : undefined;
     return (
-        <div className="flex flex-col gap-4">
+        <div className="stagger flex flex-col gap-4">
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                 <MetricTile metric="conversions" label="Key events" value={t?.conversions} previous={prev === undefined ? undefined : prev?.conversions ?? null} loading={summary.state === 'loading'} comparisonLabel={compareText} />
                 <MetricTile metric="conversions" label="Key event rate" format="percent" value={t && t.sessions ? t.conversions / t.sessions : null} previous={prev === undefined ? undefined : prev && prev.sessions ? prev.conversions / prev.sessions : null} loading={summary.state === 'loading'} comparisonLabel={compareText} />
@@ -93,13 +92,13 @@ export function EventsTab() {
 
 const MODE_LABEL = { daily: 'Day', weekly: 'Week', monthly: 'Month' } as const;
 
-/** Cell colour on the users (indigo) ramp, zero = surface (DESIGN 6.8). */
+/** Cell colour on the app's green ramp (lime on the dark theme), like the maps and Peak hours; zero = surface. */
 function rampStyle(pct: number | null) {
     if (pct === null) return undefined;
     const t = Math.max(0, Math.min(1, pct / 100));
     const strength = t === 0 ? 0 : Math.round(8 + Math.sqrt(t) * 70);
     return {
-        background: `color-mix(in oklab, ${METRICS.users.color} ${strength}%, var(--color-surface))`,
+        background: `color-mix(in oklab, var(--color-accent-text) ${strength}%, var(--color-surface))`,
         color: strength > 45 ? 'var(--color-fg-inverse)' : undefined,
     };
 }
@@ -115,7 +114,7 @@ export function RetentionTab() {
     const [gridRef, { more: gridMore }] = useScrollEdges();
     const fmtCohort = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: mode === 'monthly' ? undefined : 'numeric', year: mode === 'monthly' ? 'numeric' : undefined, timeZone: 'UTC' });
     return (
-        <div className="flex flex-col gap-4">
+        <div className="stagger flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-body-sm text-fg-muted">Share of new users who came back, by when they first visited.</p>
                 <SegmentedControl ariaLabel="Cohort size" size="sm" variant="neutral" value={mode} onChange={setMode}
@@ -129,7 +128,7 @@ export function RetentionTab() {
                 <MetricTile metric="users" label="New users in cohorts" value={d ? d.cohorts.reduce((a, c) => a + c.users, 0) : null} loading={q.state === 'loading'} />
             </div>
             <Card padding="none" className="overflow-hidden">
-                <div className="p-4 pb-0 md:p-5 md:pb-0"><CardHeader title="Cohorts" description={`Each row is the new users of one ${label.toLowerCase()}; each column how many were active ${label.toLowerCase()}s later.`} /></div>
+                <div className="px-4 pt-4 md:px-5 md:pt-5"><CardHeader title="Cohorts" description={`Each row is the new users of one ${label.toLowerCase()}; each column how many were active ${label.toLowerCase()}s later.`} /></div>
                 {q.state === 'loading' ? <div className="p-5"><Skeleton className="h-64" /></div> : !d || d.cohorts.length === 0 ? (
                     <EmptyState variant="inline" title="No cohort data yet" description="GA4 needs new users in the last few weeks to build cohorts." />
                 ) : (
@@ -139,24 +138,24 @@ export function RetentionTab() {
                             <caption className="sr-only">Retention by cohort</caption>
                             <thead>
                                 <tr>
-                                    <th scope="col" className="sticky left-0 z-[1] bg-surface px-2 py-1 text-left text-meta font-medium text-fg-muted">Cohort</th>
-                                    <th scope="col" className="px-2 py-1 text-right text-meta font-medium text-fg-muted max-md:hidden">Users</th>
-                                    {Array.from({ length: cols }, (_, i) => <th key={i} scope="col" className="min-w-12 px-1 py-1 text-center text-meta font-medium text-fg-muted">{label} {i}</th>)}
+                                    <th scope="col" className="eyebrow sticky left-0 z-[1] bg-surface px-2 pt-1 pb-2 text-left text-fg-muted">Cohort</th>
+                                    <th scope="col" className="eyebrow px-2 pt-1 pb-2 text-right text-fg-muted max-md:hidden">Users</th>
+                                    {Array.from({ length: cols }, (_, i) => <th key={i} scope="col" className="eyebrow min-w-12 px-1 pt-1 pb-2 text-center text-fg-muted">{label} {i}</th>)}
                                 </tr>
                             </thead>
                             <tbody>
                                 {d.cohorts.map((c) => (
                                     <tr key={c.date}>
-                                        <th scope="row" className="sticky left-0 z-[1] bg-surface px-2 py-1 text-left font-normal whitespace-nowrap text-fg">
+                                        <th scope="row" className="sticky left-0 z-[1] bg-surface px-2 py-1 text-left font-semibold whitespace-nowrap text-fg">
                                             {fmtCohort(c.date)}
                                             {/* Phones: the cohort's size under its date, so the grid starts sooner */}
                                             <span className="block text-meta text-fg-muted md:hidden">{fmtFull(c.users)} users</span>
                                         </th>
-                                        <td className="px-2 py-1 text-right text-fg-secondary max-md:hidden">{fmtFull(c.users)}</td>
+                                        <td className="num px-2 py-1 text-right text-[12.5px] text-fg-secondary max-md:hidden">{fmtFull(c.users)}</td>
                                         {Array.from({ length: cols }, (_, i) => {
                                             const val = c.retention[i] ?? null;
                                             return (
-                                                <td key={i} className="h-8 rounded-[4px] px-1 text-center text-meta" style={rampStyle(val)} title={val === null ? 'Not reached yet' : `${val}% of ${fmtFull(c.users)}`}>
+                                                <td key={i} className="num h-8 rounded-[6px] px-1 text-center text-[11.5px]" style={rampStyle(val)} title={val === null ? 'Not reached yet' : `${val}% of ${fmtFull(c.users)}`}>
                                                     {val === null ? '' : i === 0 ? '100%' : fmtPercent(val / 100, { tile: true })}
                                                 </td>
                                             );
@@ -164,10 +163,10 @@ export function RetentionTab() {
                                     </tr>
                                 ))}
                                 <tr>
-                                    <th scope="row" className="sticky left-0 z-[1] bg-surface px-2 py-1 text-left font-medium text-fg">Average</th>
+                                    <th scope="row" className="sticky left-0 z-[1] bg-surface px-2 py-1 text-left font-bold text-fg">Average</th>
                                     <td className="max-md:hidden" />
                                     {Array.from({ length: cols }, (_, i) => (
-                                        <td key={i} className="px-1 py-1 text-center text-meta font-medium text-fg">{d.curve[i] ? fmtPercent(d.curve[i].retention / 100, { tile: true }) : ''}</td>
+                                        <td key={i} className="num px-1 py-1 text-center text-[11.5px] font-semibold text-fg">{d.curve[i] ? fmtPercent(d.curve[i].retention / 100, { tile: true }) : ''}</td>
                                     ))}
                                 </tr>
                             </tbody>

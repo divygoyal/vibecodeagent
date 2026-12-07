@@ -125,7 +125,7 @@ export function FlowChart({ nodes, links, columns, height = 380, format, unit, a
                         const x = layout.xOf(i);
                         const anchor = i === 0 ? 'end' : 'start';
                         return (
-                            <text key={c} x={i === 0 ? x + NODE_W : x} y={12} textAnchor={anchor} className="fill-fg-muted text-[11px] font-medium uppercase tracking-wide">
+                            <text key={c} x={i === 0 ? x + NODE_W : x} y={12} textAnchor={anchor} className="fill-fg-muted text-[10.5px] font-bold uppercase tracking-[0.14em]">
                                 {c}
                             </text>
                         );

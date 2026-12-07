@@ -2,6 +2,7 @@ import { getToken, type JWT } from 'next-auth/jwt';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
+import { CONNECT_AI_HREF, FEATURES } from '@/lib/features';
 import { DEMO_COOKIE, DEMO_HEADER, DEMO_READONLY_MESSAGE, DEMO_REQUEST_HEADER, isDemoToken, publicDemoEnabled } from '@/lib/publicDemo/config';
 import { ownSessionCookie, projectDemoCookieHeader } from '@/lib/publicDemo/cookies';
 import { demoApiDecision } from '@/lib/publicDemo/guard';
@@ -25,7 +26,7 @@ function movedSitePath(pathname: string, host: string): { path: string; tab?: st
     const base = `/dashboard/s/${encodeURIComponent(host)}`;
     if (pathname === '/dashboard/site' || pathname === '/dashboard/s') return { path: base };
     if (pathname === '/dashboard/seo' || pathname.startsWith('/dashboard/seo/')) return { path: `${base}/search` };
-    if (pathname === '/dashboard/audit' || pathname.startsWith('/dashboard/audit/')) return { path: `${base}/actions/audit` };
+    if (pathname === '/dashboard/audit' || pathname.startsWith('/dashboard/audit/')) return { path: `${base}/search/audit` };
     if (pathname === '/dashboard/analytics' || pathname.startsWith('/dashboard/analytics/')) {
         const sub = pathname.replace(/^\/dashboard\/analytics\/?/, '').split('/')[0];
         if (sub === 'pages') return { path: `${base}/pages` };
@@ -35,6 +36,28 @@ function movedSitePath(pathname: string, host: string): { path: string; tab?: st
 }
 
 const isDashboardPath = (p: string) => p === '/dashboard' || p.startsWith('/dashboard/');
+
+/**
+ * Pages that moved or are switched off (lib/features.ts). Site audit lives under Search now (it was under Actions).
+ * While Actions is off its pages open the site's overview; while Ask is off its pages open Connect AI, which is
+ * where the AI is. Temporary (307), so a switch turned back on takes effect at once.
+ */
+function retiredRedirect(request: NextRequest): NextResponse | null {
+    const { pathname } = request.nextUrl;
+    const to = (path: string, keepQuery: boolean) => {
+        const url = new URL(path, request.url);
+        if (keepQuery) request.nextUrl.searchParams.forEach((v, k) => url.searchParams.set(k, v));
+        return NextResponse.redirect(url, 307);
+    };
+    const audit = /^(\/dashboard\/s\/[^/]+)\/actions\/audit\/?$/.exec(pathname);
+    if (audit) return to(`${audit[1]}/search/audit`, true);
+    if (!FEATURES.actions) {
+        const actions = /^(\/dashboard\/s\/[^/]+)\/actions(?:\/.*)?$/.exec(pathname);
+        if (actions) return to(actions[1], false);
+    }
+    if (!FEATURES.ask && /^\/dashboard\/(?:ask|ai-chat)(?:\/.*)?$/.test(pathname)) return to(CONNECT_AI_HREF, false);
+    return null;
+}
 
 function clearDemoCookie(res: NextResponse): NextResponse {
     res.cookies.set(DEMO_COOKIE, '', { path: '/', maxAge: 0, httpOnly: true, sameSite: 'lax' });
@@ -255,6 +278,8 @@ export async function middleware(request: NextRequest) {
             return NextResponse.redirect(setupUrl);
         }
 
+        const retired = retiredRedirect(request);
+        if (retired) return retired;
         const moved = legacySiteRedirect(request);
         if (moved) return moved;
     }
@@ -297,6 +322,8 @@ async function demoDashboard(request: NextRequest, token: JWT, cookieValue: stri
     if (pathname === '/dashboard/setup' || pathname.startsWith('/dashboard/setup/')) {
         return NextResponse.redirect(new URL('/dashboard', request.url), 307);
     }
+    const retired = retiredRedirect(request);
+    if (retired) return retired;
     const moved = legacySiteRedirect(request);
     if (moved) return moved;
     return projectAsDemo(request, token, cookieValue, (res) => {

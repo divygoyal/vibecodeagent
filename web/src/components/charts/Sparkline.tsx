@@ -57,7 +57,8 @@ export function Sparkline({ series, dates, height = 72, area = 'first', interact
             const fill = si === 0 && area === 'first'
                 ? d3area<number | null>().defined(defined).x((_, i) => x(i)).y0(height).y1((v) => y(v as number)).curve(curveMonotoneX)(s.values)
                 : null;
-            return { line: line(s.values) ?? '', fill, y, color: METRICS[s.metric].color };
+            // One line is the brand's mark (ink on light, lime on dark); two keep their metric colours to be told apart.
+            return { line: line(s.values) ?? '', fill, y, color: series.length === 1 ? 'var(--color-brand)' : METRICS[s.metric].color };
         });
     }, [series, n, height, area]);
 
@@ -73,7 +74,7 @@ export function Sparkline({ series, dates, height = 72, area = 'first', interact
     const hoverRows = hover
         ? series.slice(0, 2).map((s, si) => ({
             key: si,
-            color: METRICS[s.metric].color,
+            color: shapes[si]?.color ?? METRICS[s.metric].color,
             label: s.label ?? METRICS[s.metric].label,
             value: s.values[hover.index],
             metric: s.metric,

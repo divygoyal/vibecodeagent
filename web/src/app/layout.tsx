@@ -1,18 +1,25 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Bricolage_Grotesque, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 import { Providers } from "./providers";
 import { BRAND_NAME, SITE_URL } from '@/lib/brand';
 import { THEME_INIT_SCRIPT } from '@/lib/themeScript';
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// UI text, display headings, and numbers/code (styles/tokens.css maps them to font-sans, font-display, font-mono).
+const fontSans = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const fontDisplay = Bricolage_Grotesque({
+  variable: "--font-bricolage",
+  subsets: ["latin"],
+  axes: ["opsz"],
+});
+
+const fontMono = JetBrains_Mono({
+  variable: "--font-jetbrains",
   subsets: ["latin"],
 });
 
@@ -67,11 +74,9 @@ export const viewport: Viewport = {
   maximumScale: 5,
   userScalable: true,
   viewportFit: 'cover',
-  // Light surfaces by default (public pages are always light); the app in dark mode.
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
-    { media: '(prefers-color-scheme: dark)', color: '#0b0c0f' },
-  ],
+  // Light by default everywhere, whatever the device's setting (dark only when a visitor picks it), so the
+  // browser's bar stays light too.
+  themeColor: '#ffffff',
 };
 
 export default function RootLayout({
@@ -80,7 +85,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" data-theme="light" data-scroll-behavior="smooth" className={`${geistSans.variable} ${geistMono.variable}`} suppressHydrationWarning>
+    <html lang="en" data-theme="light" data-scroll-behavior="smooth" className={`${fontSans.variable} ${fontDisplay.variable} ${fontMono.variable}`} suppressHydrationWarning>
       <head>
         {/* Theme before first paint (lib/themeScript.ts): the app follows the
             stored Light/Dark/System choice, everything else is light. */}

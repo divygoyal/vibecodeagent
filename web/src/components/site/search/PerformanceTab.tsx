@@ -10,12 +10,12 @@ import { ChartCard } from '@/components/charts/ChartCard';
 import { DualAxisChart, type DualAxisSide } from '@/components/charts/DualAxisChart';
 import { TimeSeriesChart } from '@/components/charts/TimeSeriesChart';
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { MetricDelta } from '@/components/ui/MetricDelta';
 import { SearchInput, useDebouncedValue } from '@/components/ui/SearchInput';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { Stage } from '@/components/ui/Stage';
 import { Table, type TableColumn } from '@/components/ui/Table';
 import { Tabs } from '@/components/ui/Tabs';
 import { ChartMarkers, IntervalSwitch, toAnnotations, useChartMarkers, useInterval } from '../chart/ChartExtras';
@@ -42,11 +42,14 @@ const DIM_HEADER: Record<SearchDim, string> = { queries: 'Query', pages: 'Page',
 type Preset = 'striking' | 'lowctr' | 'lost' | 'new';
 const PRESET_LABEL: Record<Preset, string> = { striking: 'Striking distance', lowctr: 'Low CTR', lost: 'Lost queries', new: 'New queries' };
 
-/** Four large metric toggles with checkbox semantics; at least one stays on (DESIGN 5.5). */
+/**
+ * Four large metric toggles with checkbox semantics; at least one stays on (DESIGN 5.5). They sit on the ink stage
+ * above the chart: a checked tile is lit glass with its box in the colour of its line, the rest are dim.
+ */
 function MetricToggles({ summary, loading, selected, onToggle }: { summary?: GscSummary; loading: boolean; selected: SearchMetric[]; onToggle: (k: SearchMetric) => void }) {
     const { compareOn, compareText } = useSiteRange();
     return (
-        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-t-card border-b border-border-subtle bg-border-subtle md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-1.5 md:grid-cols-4">
             {ALL.map((k) => {
                 const on = selected.includes(k);
                 const m = METRICS[k];
@@ -57,22 +60,24 @@ function MetricToggles({ summary, loading, selected, onToggle }: { summary?: Gsc
                         role="checkbox"
                         aria-checked={on}
                         onClick={() => onToggle(k)}
-                        className={cn('relative flex flex-col items-start gap-1 p-4 text-left transition-colors duration-120 focus-visible:-outline-offset-2', on ? 'bg-surface' : 'bg-surface-sunken hover:bg-surface')}
+                        className={cn(
+                            'relative flex min-w-0 flex-col items-start gap-1.5 rounded-[20px] px-4 py-3.5 text-left transition-colors duration-120 focus-visible:-outline-offset-2',
+                            on ? 'bg-white/[0.11]' : 'bg-white/[0.035] hover:bg-white/[0.07]',
+                        )}
                     >
-                        {on ? <span aria-hidden className="absolute inset-x-0 top-0 h-[3px]" style={{ background: m.color }} /> : null}
-                        <span className="flex items-center gap-2 text-body-sm font-medium text-fg-secondary">
-                            <span aria-hidden className={cn('flex size-4 items-center justify-center rounded-[4px] border', on ? 'border-transparent' : 'border-border-strong')} style={on ? { background: m.color } : undefined}>
-                                {on ? <svg aria-hidden viewBox="0 0 12 12" className="size-3 fill-none stroke-white stroke-2"><path d="M2.5 6.2 5 8.5l4.5-5" /></svg> : null}
+                        <span className="eyebrow flex max-w-full items-center gap-2 text-fg-muted">
+                            <span aria-hidden className={cn('flex size-4 shrink-0 items-center justify-center rounded-[5px] border', on ? 'border-transparent' : 'border-border-strong')} style={on ? { background: m.color } : undefined}>
+                                {on ? <svg aria-hidden viewBox="0 0 12 12" className="size-3 fill-none stroke-[#0f1012] stroke-2"><path d="M2.5 6.2 5 8.5l4.5-5" /></svg> : null}
                             </span>
-                            {m.label}
+                            <span className="truncate">{m.label}</span>
                         </span>
-                        {loading ? <Skeleton className="h-7 w-20" /> : !summary ? (
+                        {loading ? <Skeleton className="h-8 w-20" delay={0} /> : !summary ? (
                             // Failed (the chart below says why and offers Try again): a dash, not a skeleton forever.
-                            <span className="text-stat text-fg-muted" aria-label="No data">–</span>
+                            <span className="text-stat-md text-fg-muted" aria-label="No data">–</span>
                         ) : (
                             <span className="flex flex-wrap items-baseline gap-x-2">
-                                <span className={cn('text-stat', on ? 'text-fg' : 'text-fg-muted')}>{fmtMetric(k, summary.totals[k], { compact: true, tile: true })}</span>
-                                {compareOn && summary.previous ? <MetricDelta metric={k} current={summary.totals[k]} previous={summary.previous[k]} comparisonLabel={`versus ${compareText}`} /> : null}
+                                <span className={cn('text-stat-md tabular-nums', on ? 'text-fg' : 'text-fg-muted')}>{fmtMetric(k, summary.totals[k], { compact: true, tile: true })}</span>
+                                {compareOn && summary.previous ? <MetricDelta metric={k} current={summary.totals[k]} previous={summary.previous[k]} comparisonLabel={`versus ${compareText}`} className="gap-1 font-bold" /> : null}
                             </span>
                         )}
                     </button>
@@ -205,10 +210,11 @@ export function PerformanceTab() {
     const tableError = dim === 'dates' ? summary : rowsQ;
 
     return (
-        <div className="flex flex-col gap-4">
-            <Card padding="none" className="overflow-visible">
+        <div className="stagger flex flex-col gap-4">
+            {/* The page's lead chart, on the ink stage. One metric: the lime line. Two or more: each keeps its own colour. */}
+            <Stage as="div" mono={selected.length === 1} className="p-2 md:p-2.5">
                 <MetricToggles summary={s} loading={summary.state === 'loading'} selected={selected} onToggle={toggle} />
-                <div className="p-4 md:p-5">
+                <div className="px-2.5 pt-5 pb-2.5 md:px-3.5 md:pb-3.5">
                     <ChartCard
                         bare
                         title={`${selected.map((k) => METRICS[k].label).join(', ')}${interval === 'day' ? '' : ` per ${interval}`}`}
@@ -251,7 +257,7 @@ export function PerformanceTab() {
                         <ChartMarkers markers={marks.markers} start={dr.resolvedSearch.start} end={lastDate} notesKey={marks.notesKey} scope={marks.scope} onChanged={marks.mutateNotes} notesFailed={marks.notesFailed} />
                     </ChartCard>
                 </div>
-            </Card>
+            </Stage>
 
             <CtrBenchmarkCard onOpenQuery={(query) => void setDetail(`q:${query}`)} />
 
@@ -272,8 +278,9 @@ export function PerformanceTab() {
                             disabled={(p === 'lost' || p === 'new') && !compareOn}
                             title={(p === 'lost' || p === 'new') && !compareOn ? 'Turn on a comparison period to see lost and new queries' : undefined}
                             className={cn(
-                                'inline-flex h-7 items-center gap-1.5 rounded-full border px-3 text-body-sm pointer-coarse:h-8 transition-colors duration-120 disabled:opacity-50',
-                                active ? 'border-transparent bg-brand-soft text-brand-soft-fg' : 'border-border-subtle bg-surface text-fg-secondary hover:bg-subtle',
+                                'inline-flex h-8 items-center gap-1.5 rounded-full border px-3.5 text-body-sm font-semibold transition-colors duration-120 disabled:opacity-50',
+                                // The chosen filter is a filled ink pill, like the page tabs.
+                                active ? 'border-transparent bg-brand text-brand-fg' : 'border-border-subtle bg-surface text-fg-secondary hover:border-border hover:text-fg',
                             )}
                         >
                             {PRESET_LABEL[p]}

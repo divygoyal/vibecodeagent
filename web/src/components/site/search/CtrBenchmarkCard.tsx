@@ -43,7 +43,7 @@ export function CtrBenchmarkCard({ onOpenQuery }: { onOpenQuery: (query: string)
         <Card as="section" aria-label="CTR vs position">
             <div className="mb-3 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
                 <div className="min-w-0">
-                    <h3 className="text-title-sm text-fg">CTR vs position</h3>
+                    <h3 className="text-title text-fg">CTR vs position</h3>
                     <p className="text-meta text-fg-muted">Each dot is a query (size = impressions). The dashed curve is the usual CTR at each position.</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-meta text-fg-secondary" aria-hidden>
@@ -63,17 +63,21 @@ export function CtrBenchmarkCard({ onOpenQuery }: { onOpenQuery: (query: string)
                     <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
                         <CtrPositionChart points={points} curve={expectedCtr} color={METRICS.clicks.color} onPointClick={onOpenQuery} height={300} />
                         <div className="min-w-0">
-                            <p className="mb-1 text-meta text-fg-muted">Biggest gaps on page one</p>
+                            <p className="eyebrow mb-1.5 text-fg-muted">Biggest gaps on page one</p>
                             {under.length ? (
-                                <ul className="flex flex-col">
+                                <ul className="-mx-2 flex flex-col">
                                     {under.slice(0, 6).map((u) => (
                                         <li key={u.query} className="border-t border-border-subtle first:border-t-0">
-                                            <button type="button" onClick={() => onOpenQuery(u.query)} className="flex min-h-11 w-full items-center gap-3 rounded-md px-1 py-1.5 text-left hover:bg-subtle/50">
+                                            <button type="button" onClick={() => onOpenQuery(u.query)} className="flex min-h-12 w-full items-center gap-3 px-2 py-2 text-left transition-colors duration-120 hover:bg-subtle/45">
                                                 <span className="min-w-0 flex-1">
-                                                    <span className="block truncate text-body-sm text-fg" title={u.query}>{u.query}</span>
+                                                    <span className="block truncate text-body-sm font-semibold text-fg" title={u.query}>{u.query}</span>
                                                     <span className="block text-meta text-fg-muted tabular-nums">pos {fmtPosition(u.position)} · CTR {fmtPercent(u.ctr)}, usually {fmtPercent(u.expected)}</span>
                                                 </span>
-                                                <span className="shrink-0 text-body-sm font-medium text-fg tabular-nums">+{fmtFull(u.potential)}<span className="ml-1 text-meta font-normal text-fg-muted">clicks</span></span>
+                                                {/* The clicks to win, set like the gain of a fix card. */}
+                                                <span className="shrink-0 text-right leading-tight">
+                                                    <b className="block text-stat-sm text-fg tabular-nums">+{fmtFull(u.potential)}</b>
+                                                    <span className="block text-[11px] text-fg-muted">clicks</span>
+                                                </span>
                                             </button>
                                         </li>
                                     ))}

@@ -31,7 +31,7 @@ export interface PDFExportOptions {
 
 // ── Constants ──
 
-const DEFAULT_BG = '#f6f7f9'; // light canvas (--tc-gray-50)
+const DEFAULT_BG = '#f2f3ef'; // light canvas (--tc-gray-50)
 const PDF_MARGIN = 10; // mm
 const HEADER_HEIGHT = 14; // mm — space for name + date at top of page 1
 const FOOTER_HEIGHT = 8; // mm — space for "Page X of Y" + timestamp

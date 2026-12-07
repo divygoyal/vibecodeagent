@@ -17,10 +17,11 @@ export interface AskEmptyProps {
 export function AskEmpty({ siteLabel, disabled, hidePrompts, onPick }: AskEmptyProps) {
     return (
         <div className="mx-auto flex w-full max-w-[760px] flex-1 flex-col items-center justify-center py-8 text-center">
-            <span className="mb-4 flex size-10 items-center justify-center rounded-xl bg-subtle text-fg-muted">
-                <Sparkles aria-hidden size={20} strokeWidth={1.75} />
+            {/* The black tile with the lime mark, the app's own pairing. */}
+            <span className="mb-5 flex size-12 items-center justify-center rounded-[15px] bg-ink text-[var(--tc-lime-300)]">
+                <Sparkles aria-hidden size={22} strokeWidth={1.75} />
             </span>
-            <h2 className="text-title text-balance text-fg md:text-heading">
+            <h2 className="text-heading text-balance text-fg md:text-heading-lg">
                 {/* The domain gets its own line so it never breaks mid-word. */}
                 {siteLabel ? <>Ask anything about <span className="block break-words">{siteLabel}</span></> : 'Ask anything about your sites'}
             </h2>
@@ -47,7 +48,7 @@ export function AskEmpty({ siteLabel, disabled, hidePrompts, onPick }: AskEmptyP
                                 </span>
                                 <span className="min-w-0">
                                     <span className="block text-body font-medium text-fg group-disabled:text-fg-secondary">{p.title}</span>
-                                    <span className="mt-0.5 line-clamp-2 block text-body-sm text-fg-muted">{p.question}</span>
+                                    <span className="mt-0.5 line-clamp-2 text-body-sm text-fg-muted">{p.question}</span>
                                 </span>
                             </button>
                         </li>

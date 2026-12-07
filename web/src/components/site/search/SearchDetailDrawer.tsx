@@ -13,6 +13,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { countryFromIso3 } from '../lib/geo';
 import { displayPage, pageRef } from '../lib/rules';
 import type { GscDetailResponse } from '../lib/types';
+import { FEATURES } from '@/lib/features';
 import { AskButton, LoadError } from '../SiteStates';
 import { useGsc, useSite, useSiteRange } from '../useSiteData';
 
@@ -30,9 +31,10 @@ export function SearchDetailDrawer({ kind, value, onClose }: { kind: 'query' | '
             open={Boolean(value)}
             onOpenChange={(o) => { if (!o) onClose(); }}
             title={<span className="[overflow-wrap:anywhere]">{title}</span>}
-            subtitle={kind === 'query' ? 'Search query' : 'Page in Google Search'}
+            eyebrow={kind === 'query' ? 'Search query' : 'Page in Google Search'}
             width="wide"
-            footer={value ? (
+            // With Ask off a query has nothing for the footer (a page keeps its "Open page" link).
+            footer={value && (FEATURES.ask || kind === 'page') ? (
                 <div className="flex flex-wrap items-center gap-2">
                     <AskButton
                         prompt={kind === 'query'

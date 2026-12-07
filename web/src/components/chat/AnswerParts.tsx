@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { ArrowRight, ChevronRight } from 'lucide-react';
 
 import { cn } from '@/lib/cn';
-import { heatbarClass } from '@/components/charts/style';
 import { area as d3area, curveMonotoneX, line as d3line } from 'd3-shape';
 import { useElementWidth } from '@/components/charts/useElementWidth';
 import { METRICS, type MetricKey } from '@/lib/metrics';
@@ -227,7 +226,7 @@ export function AnswerTable({ node, children }: { node?: unknown; children?: Rea
     };
     return (
         <TableCtx.Provider value={info}>
-            <div className="relative my-4 min-w-0 max-w-full overflow-hidden rounded-card border border-border-subtle bg-surface">
+            <div className="relative my-4 min-w-0 max-w-full overflow-hidden rounded-[16px] border border-border-subtle bg-surface">
                 {info?.trend ? <TrendStrip info={info} /> : null}
                 <div className="relative">
                     <div
@@ -287,12 +286,13 @@ export function AnswerTh({ node, children }: { node?: unknown; children?: ReactN
     const numeric = info && col >= 0 ? info.shape.numeric[col] : false;
     const folded = info && col >= 0 ? info.shape.foldDelta[col] : false;
     return (
-        <th className={cn('whitespace-nowrap px-3 py-2 max-md:whitespace-normal max-md:px-2 max-md:first:pl-4 max-md:align-bottom text-meta font-medium text-fg-muted first:pl-4 last:pr-4', !info?.rank && 'max-md:first:bg-surface-sunken', firstCol(info, col), numeric ? 'text-right' : 'text-left', (folded || (info && col === info.pageFold)) && 'max-md:hidden', endsRow(info, col) && 'max-md:pr-4')}>{children}</th>
+        // Column heads are the app's small capital labels on white, as in ui/Table.
+        <th className={cn('eyebrow whitespace-nowrap px-3 py-2.5 max-md:whitespace-normal max-md:px-2 max-md:first:pl-4 max-md:align-bottom text-fg-muted first:pl-4 last:pr-4', !info?.rank && 'max-md:first:bg-surface', firstCol(info, col), numeric ? 'text-right' : 'text-left', (folded || (info && col === info.pageFold)) && 'max-md:hidden', endsRow(info, col) && 'max-md:pr-4')}>{children}</th>
     );
 }
 
-/** The underline heat bar of the app's tables (ui/Table `heat.style: 'underline'`). */
-const UNDERLINE_HEAT = (pct: number) => ({ width: `${Math.max(pct, 1.5)}%`, ['--tc-heatbar' as string]: '45%' }) as CSSProperties;
+/** The rule bar of the app's tables (ui/Table): 2px of ink (lime on dark) for the share of the largest value. */
+const RULE_BAR = (pct: number) => ({ width: `${Math.max(pct, 1.5)}%` }) as CSSProperties;
 
 export function AnswerTd({ node, children }: { node?: unknown; children?: ReactNode }) {
     const { info, col, row } = useCell(node);
@@ -310,17 +310,17 @@ export function AnswerTd({ node, children }: { node?: unknown; children?: ReactN
         const v = parseNumber(text);
         const pct = v !== null && shape.barMax > 0 ? Math.max(0, Math.min(100, (v / shape.barMax) * 100)) : 0;
         return (
-            <td className={cn(base, 'text-right whitespace-nowrap')}>
+            <td className={cn(base, 'num text-right text-[12.5px] whitespace-nowrap')}>
                 <span className="relative inline-flex min-w-16 justify-end pb-1.5">
                     {children}
-                    {v !== null ? <span aria-hidden className={cn('absolute bottom-0 right-0 h-[3px] rounded-full', heatbarClass(shape.barMetric ?? 'neutral'))} style={UNDERLINE_HEAT(pct)} /> : null}
+                    {v !== null ? <span aria-hidden className="absolute right-0 bottom-0 h-[2px] rounded-full bg-brand" style={RULE_BAR(pct)} /> : null}
                 </span>
                 <FoldedDelta info={info} col={col} row={row} />
             </td>
         );
     }
-    // Numbers in one weight (the bold-the-big-numbers highlight made "350" bold and "28" not); text cells keep it.
-    if (numeric) return <td className={cn(base, 'text-right whitespace-nowrap')}>{children}<FoldedDelta info={info} col={col} row={row} /></td>;
+    // Numbers in one weight (the bold-the-big-numbers highlight made "350" bold and "28" not), in the mono face; text cells keep it.
+    if (numeric) return <td className={cn(base, 'num text-right text-[12.5px] whitespace-nowrap')}>{children}<FoldedDelta info={info} col={col} row={row} /></td>;
     // Phones, numbered list (# | Task | Page | ...): the page goes on a second line under the task.
     if (info.pageFold >= 0 && col === info.pageFold) return <td className={cn(base, 'max-md:hidden')}>{highlightNumbersInChildren(children, 'td')}</td>;
     const page = info.pageFold >= 0 && col === 1 ? info.body[row]?.[info.pageFold] : '';
@@ -347,7 +347,8 @@ export function AnswerLink({ href, children, external }: { href?: string; childr
             <Link
                 href={href}
                 className={cn(
-                    'text-fg decoration-border-strong underline-offset-2 transition-colors hover:decoration-fg',
+                    // A site's name in an answer is the brand's link: ink, bold, on the thick lime underline.
+                    'font-semibold text-fg decoration-[var(--tc-accent-deep)] decoration-2 underline-offset-4 transition-colors hover:decoration-fg',
                     inTable ? 'inline-flex max-w-full items-center gap-2 no-underline hover:underline' : 'underline',
                 )}
             >

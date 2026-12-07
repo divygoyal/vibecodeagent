@@ -151,7 +151,7 @@ export function TrafficSourcesTab() {
         ? [...trafficCols.filter((c) => c.key !== 'dur').map((c) => (c.key === 'conv' ? { ...c, previous: undefined } : c)), revenueColumn<Ga4Row>((r) => r, compareOn)]
         : trafficCols;
     return (
-        <div className="flex flex-col gap-4">
+        <div className="stagger flex flex-col gap-4">
             <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
                 <ChannelsDonut />
                 <div className="min-w-0 xl:col-span-2">
@@ -218,7 +218,7 @@ export function TrafficAudienceTab() {
     const summary = useGa4<Ga4Summary>('summary');
     const siteUsers = summary.data?.totals.users;
     return (
-        <div className="flex flex-col gap-4">
+        <div className="stagger flex flex-col gap-4">
             <GeoCard />
             {countries.state === 'error' ? <LoadError error={countries.error} onRetry={countries.mutate} /> : (
                 <BreakdownTable

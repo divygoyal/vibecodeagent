@@ -84,7 +84,7 @@ function LineRow({ index, line, metrics, onChange, onRemove }: { index: number; 
         onChange({ value: raw.trim() && Number.isFinite(n) ? (pct ? n / 100 : n) : undefined }, 'value');
     };
     const isAvg = line.kind === 'average';
-    const field = 'h-9 rounded-control border border-border bg-surface px-3 text-body text-fg placeholder:text-fg-faint';
+    const field = 'field h-9 text-body';
     return (
         <div className="space-y-2 rounded-control border border-border-subtle p-2.5" role="group" aria-label={`Line ${index + 1}`}>
             <div className="flex items-center gap-2">

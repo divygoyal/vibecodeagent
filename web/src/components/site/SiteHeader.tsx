@@ -49,14 +49,24 @@ export function SiteHeader({ section, source, search, both, actions, tabs, noRan
     return (
         <PageHeader
             backHref={backHref}
-            icon={site ? <Favicon host={gsc ?? site.host} size={24} /> : undefined}
+            // The site's icon on a white tile, like the rows of the portfolio.
+            icon={site ? (
+                <span className="flex size-10 items-center justify-center rounded-[13px] border border-border-subtle bg-surface shadow-xs max-md:size-8 max-md:rounded-[10px]">
+                    <Favicon host={gsc ?? site.host} size={24} />
+                </span>
+            ) : undefined}
             title={title ?? (
-                <>
-                    {label}
-                    {section ? <span className="font-normal text-fg-muted"> · {section}</span> : null}
-                </>
+                // The section is the marked word of the title: "acmeanalytics.example Traffic", with the lime band under "Traffic".
+                // On a narrow screen the site's name gives way (it is also in the top bar); the section word never does.
+                section ? (
+                    <span className="flex min-w-0 items-baseline gap-x-[0.28em]" title={`${label} ${section}`}>
+                        {/* The space is for the heading's text (a screen reader, a copy); the gap draws it. */}
+                        <span className="min-w-0 truncate">{label}{' '}</span>
+                        <span className="marker shrink-0">{section}</span>
+                    </span>
+                ) : label
             )}
-            subtitle={facts.length ? <SubtitleSegments items={facts} /> : undefined}
+            eyebrow={facts.length ? <SubtitleSegments items={facts} /> : undefined}
             actions={actions || !noRange ? (
                 <>
                     {actions}

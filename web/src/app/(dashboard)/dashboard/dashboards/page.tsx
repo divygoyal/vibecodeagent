@@ -16,6 +16,7 @@ import { buildFromTemplate, defaultTheme, TEMPLATES } from '@/lib/builder/templa
 import { themePreset } from '@/lib/builder/themes';
 import type { ThemeV2 } from '@/lib/builder/types';
 import PREVIEWS from '@/lib/builder/templatePreviews.json';
+import { cn } from '@/lib/cn';
 import { useResolvedTheme } from '@/lib/theme';
 
 interface ListItem {
@@ -59,16 +60,16 @@ function TemplateStrip({ mode }: { mode: 'light' | 'dark' }) {
         <section aria-labelledby="tpl-strip" className="flex flex-col gap-3">
             <div className="flex items-baseline justify-between gap-3">
                 <h2 id="tpl-strip" className="text-title-sm text-fg">Start from a template</h2>
-                <Link href="/dashboard/dashboards/new" className="tap-area inline-flex items-center gap-1 text-body-sm font-medium text-brand-text hover:underline">All {TEMPLATES.length} templates<ArrowRight aria-hidden size={14} /></Link>
+                <Link href="/dashboard/dashboards/new" className="link-brand tap-area inline-flex items-center gap-1 text-body-sm">All {TEMPLATES.length} templates<ArrowRight aria-hidden size={14} /></Link>
             </div>
             <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 xl:grid-cols-4">
                 {items.map(({ meta, items: thumb, theme }) => (
                     <Link key={meta.id} href={`/dashboard/dashboards/new?template=${meta.id}`} className="group flex w-[260px] shrink-0 snap-start items-stretch overflow-hidden rounded-card border border-border-subtle bg-surface shadow-card transition-[box-shadow,border-color] duration-120 hover:border-border hover:shadow-card-hover sm:w-auto">
-                        <DashThemeRoot theme={theme} mode={mode} className="flex w-[104px] shrink-0 items-start overflow-hidden border-r border-border-subtle p-2">
-                            <div className={theme.id ? 'w-full' : 'w-full'}><Thumbnail items={thumb} className="w-full" /></div>
+                        <DashThemeRoot theme={theme} mode={mode} className={cn('flex w-[104px] shrink-0 items-start overflow-hidden border-r border-border-subtle p-2', !theme.id && 'bg-surface-sunken')}>
+                            <Thumbnail items={thumb} className="w-full" />
                         </DashThemeRoot>
                         <div className="flex min-w-0 flex-col justify-center gap-0.5 px-3 py-2.5">
-                            <span title={meta.name} className="line-clamp-2 text-body-sm leading-snug font-medium text-fg">{meta.name}</span>
+                            <span title={meta.name} className="line-clamp-2 text-body-sm leading-snug font-bold text-fg">{meta.name}</span>
                             <span className="line-clamp-2 text-meta text-fg-muted">{meta.audience ?? meta.description}</span>
                         </div>
                     </Link>
@@ -136,8 +137,8 @@ export default function DashboardsListPage() {
         <div className="flex flex-col gap-6">
             <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
-                    <h1 className="text-heading text-fg">Dashboards</h1>
-                    <p className="mt-1 text-body text-fg-muted">Build and share live reports. Free, unlimited.</p>
+                    <h1 className="text-heading text-fg md:text-[2rem] md:leading-[2.375rem] md:tracking-[-0.045em]">Dashboards</h1>
+                    <p className="mt-1.5 text-body text-fg-secondary">Build and share live reports. Free, unlimited.</p>
                 </div>
                 <Button asChild variant="primary" icon={Plus}><Link href="/dashboard/dashboards/new">New dashboard</Link></Button>
             </div>

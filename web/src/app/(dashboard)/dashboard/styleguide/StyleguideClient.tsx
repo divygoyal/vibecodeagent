@@ -167,7 +167,7 @@ export function StyleguideClient() {
                 </Row>
             </Section>
 
-            <Section id="type" title="Type" description="Geist, sentence case, tabular figures for numbers that line up.">
+            <Section id="type" title="Type" description="Bricolage Grotesque for headings, Plus Jakarta Sans for text, sentence case, tabular figures for numbers that line up.">
                 <Card className="flex flex-col gap-3">
                     <p className="text-display-sm text-fg">Display S 36</p>
                     <p className="text-heading-lg text-fg">Heading L 30</p>

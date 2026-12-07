@@ -100,7 +100,7 @@ function FunnelSetup({ widget, edit, source }: Props<FunnelWidget>) {
         [steps[i], steps[i + d]] = [steps[i + d], steps[i]];
         set({ steps });
     };
-    const input = 'h-9 w-full rounded-control border border-border bg-surface px-3 text-body text-fg placeholder:text-fg-faint';
+    const input = 'field h-9 w-full text-body';
     const warnings = funnelWarnings(c);
     return (
         <>

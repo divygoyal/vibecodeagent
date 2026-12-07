@@ -4,7 +4,7 @@ import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import type { LucideIcon } from 'lucide-react';
 
-import { cn } from '@/lib/cn';
+import { cn, cnOver } from '@/lib/cn';
 
 export interface SegmentedOption<T extends string> {
     value: T;
@@ -56,7 +56,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, v
         <div
             role="radiogroup"
             aria-label={ariaLabel}
-            className={cn('tc-control inline-flex shrink-0 items-center rounded-full bg-subtle p-[3px]', size === 'md' ? 'h-9' : 'h-8', className)}
+            className={cnOver(['tc-control inline-flex shrink-0 items-center gap-0.5 rounded-full bg-subtle-strong p-[3px]', size === 'md' ? 'h-9' : 'h-8'], className)}
         >
             {options.map((o, i) => {
                 const active = o.value === value;
@@ -74,9 +74,9 @@ export function SegmentedControl<T extends string>({ options, value, onChange, v
                         onClick={() => onChange(o.value)}
                         onKeyDown={(e) => move(e, i)}
                         className={cn(
-                            'relative flex h-full min-w-10 items-center justify-center gap-1.5 rounded-full px-3 text-body-sm font-medium pointer-coarse:after:absolute pointer-coarse:after:-inset-x-0.5 pointer-coarse:after:-inset-y-2.5',
+                            'relative flex h-full min-w-10 items-center justify-center gap-1.5 rounded-full px-3 text-[12.5px] leading-4 font-bold pointer-coarse:after:absolute pointer-coarse:after:-inset-x-0.5 pointer-coarse:after:-inset-y-2.5',
                             'transition-colors duration-120 ease-standard disabled:opacity-50',
-                            active ? (variant === 'brand' ? 'text-brand-fg' : 'text-fg') : 'text-fg-muted hover:text-fg',
+                            active ? (variant === 'brand' ? 'text-brand-fg' : 'text-fg') : 'text-fg-secondary hover:text-fg',
                         )}
                     >
                         {active ? (

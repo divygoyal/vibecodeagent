@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import { BRAND_NAME } from '@/lib/brand';
+import { FEATURES } from '@/lib/features';
 import { FREE_START_CREDITS, PAID_PLANS } from '@/lib/plans';
 import type { FaqItem } from '../site/Faq';
 
@@ -10,7 +11,9 @@ const pro = PAID_PLANS.find((p) => p.key === 'pro')!;
 export const HOME_FAQ: FaqItem[] = [
     {
         q: `Is ${BRAND_NAME} really free?`,
-        a: `Yes. The portfolio, site pages, dashboards, the public leaderboard and the ChatGPT and Claude connector are free, with no site limit. Paid plans only add more Ask messages in ${BRAND_NAME}'s built-in AI chat.`,
+        a: FEATURES.ask
+            ? `Yes. The portfolio, site pages, dashboards, the public leaderboard and the ChatGPT and Claude connector are free, with no site limit. Paid plans only add more Ask messages in ${BRAND_NAME}'s built-in AI chat.`
+            : `Yes. The portfolio, site pages, dashboards, the public leaderboard and the connector for Claude and ChatGPT are free, with no site limit. The connector's answers are written by your own Claude or ChatGPT account, so they cost nothing here.`,
     },
     {
         q: `What can ${BRAND_NAME} see in my Google account?`,
@@ -30,7 +33,7 @@ export const HOME_FAQ: FaqItem[] = [
     },
     {
         q: 'How is this different from Looker Studio?',
-        a: `Looker Studio gives you a blank canvas: you connect each data source, build every chart and keep it working. ${BRAND_NAME} starts finished: a portfolio of every site, pages for each site with Analytics and Search Console side by side, and a ranked list of what to fix next. When you want your own layout, the dashboard builder has templates, and its links and embeds are read-only.`,
+        a: `Looker Studio gives you a blank canvas: you connect each data source, build every chart and keep it working. ${BRAND_NAME} starts finished: a portfolio of every site${FEATURES.actions ? ', pages for each site with Analytics and Search Console side by side, and a ranked list of what to fix next' : ' and pages for each site with Analytics and Search Console side by side'}. When you want your own layout, the dashboard builder has templates, and its links and embeds are read-only.`,
     },
     {
         q: 'Do I need both Google Analytics 4 and Search Console?',
@@ -64,7 +67,17 @@ export const HOME_FAQ: FaqItem[] = [
         q: 'Can I delete my data?',
         a: `Yes. Ask for deletion in Settings › Data & privacy, which sends the request to our support inbox, or email privacy@trafficclaw.com. On request, we delete your account and all the data stored with it. You can also remove ${BRAND_NAME}'s access at any time in your Google Account permissions.`,
     },
+    {
+        q: 'What do I get for listing a site on the leaderboard?',
+        a: 'A public page with your rank and the numbers you choose to show, a dofollow link from that page to your site, and a badge you can put on your own site. Listing is free, only verified owners rank, and you can make the site private again at any time.',
+    },
 ];
+
+/**
+ * FAQ on the home page, by position in HOME_FAQ: the questions that block a first sign-in, then the connector and
+ * the leaderboard (the two things the page is about). The full list stays above.
+ */
+export const HOME_FAQ_PICK = [0, 1, 2, 9, 12, 10, 3, 7, 8, 11];
 
 export const PRICING_FAQ: FaqItem[] = [
     {

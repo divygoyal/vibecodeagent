@@ -3,7 +3,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type InputHTMLAttributes } from 'react';
 import { Search, X } from 'lucide-react';
 
-import { cn } from '@/lib/cn';
+import { cn, cnOver } from '@/lib/cn';
 import { Kbd } from './Kbd';
 
 export interface SearchInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'size'> {
@@ -40,7 +40,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
     }, [slashShortcut]);
 
     return (
-        <div className={cn('relative w-full md:w-60', className)}>
+        <div className={cnOver(['relative w-full md:w-60'], className)}>
             <Search aria-hidden size={16} strokeWidth={1.75} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-fg-muted" />
             <input
                 ref={inner}
@@ -57,9 +57,10 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
                     onKeyDown?.(e);
                 }}
                 className={cn(
-                    'tc-control w-full rounded-full border border-border bg-surface pr-8 pl-9 text-fg placeholder:text-fg-faint',
+                    'tc-control w-full rounded-full border border-border bg-surface pr-8 pl-9 text-fg shadow-xs placeholder:text-fg-faint',
                     'transition-[border-color,box-shadow] duration-120 hover:border-border-strong',
-                    'focus:border-focus focus:ring-2 focus:ring-focus/25 focus:outline-none',
+                    // Focus: the border goes ink and a soft grey halo opens around the field (the brand's search field).
+                    'focus:border-fg focus:ring-4 focus:ring-subtle-strong/70 focus:outline-none',
                     '[&::-webkit-search-cancel-button]:hidden',
                     size === 'md' ? 'h-9 text-body' : 'h-8 text-body-sm',
                 )}

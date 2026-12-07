@@ -22,7 +22,7 @@ import {
 import type { PublicSlot } from '@/lib/leaderboard/types';
 
 const MAX_SLOTS = 20;
-const FIELD = 'tc-control w-full rounded-control border border-border bg-surface px-3 text-body text-fg placeholder:text-fg-faint transition-[border-color,box-shadow] duration-120 hover:border-border-strong focus:border-focus focus:ring-2 focus:ring-focus/25 focus:outline-none disabled:opacity-50';
+const FIELD = 'field w-full text-body';
 
 function Field({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
     return (

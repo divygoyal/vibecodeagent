@@ -111,7 +111,7 @@ export function TimeSeriesChart({ mode = 'single', series, height = 280, classNa
                 {series.map((s) => (
                     <div key={s.key}>
                         <p className="mb-1 flex items-center gap-2 text-body-sm text-fg-secondary">
-                            <span aria-hidden className="size-2 rounded-full" style={{ background: METRICS[s.metric].color }} />
+                            <span aria-hidden className="size-2 rounded-full bg-brand" />
                             {s.label ?? METRICS[s.metric].label}
                         </p>
                         <ChartInner {...rest} mode="single" series={[s]} height={each} />
@@ -134,6 +134,9 @@ function ChartInner({ data, series: allSeries, mode, partialFrom, annotations, h
 
     const series = mode === 'overlay' ? allSeries.slice(0, 4) : allSeries.slice(0, 1);
     const withCompare = mode === 'single';
+    // One series needs no colour of its own (its title names it): it is the brand's mark, ink on a light surface and
+    // lime on a dark one. Several series on one plot keep their metric colours so they can be told apart.
+    const colorOf = (s: TimeSeriesSeries) => (mode === 'single' ? 'var(--color-brand)' : METRICS[s.metric].color);
     const hasPartial = typeof partialFrom === 'number' && partialFrom > 0 && partialFrom < data.length;
 
     // Split each series into a solid head and a dotted partial tail that share the boundary point.
@@ -182,11 +185,11 @@ function ChartInner({ data, series: allSeries, mode, partialFrom, annotations, h
             tRows.push({
                 key: s.key,
                 label: s.label ?? m.label,
-                color: m.color,
+                color: colorOf(s),
                 value: fmtMetric(s.metric, v ?? null, { currency: s.currency }),
                 delta: pv !== undefined ? <MetricDelta metric={s.metric} current={v} previous={pv} /> : undefined,
             });
-            if (pv !== undefined) tRows.push({ key: `${s.key}-prev`, label: 'Previous period', color: m.color, dashed: true, value: fmtMetric(s.metric, pv ?? null, { currency: s.currency }) });
+            if (pv !== undefined) tRows.push({ key: `${s.key}-prev`, label: 'Previous period', color: 'var(--color-fg-muted)', dashed: true, value: fmtMetric(s.metric, pv ?? null, { currency: s.currency }) });
         }
         const cd = compareDateKey ? row[compareDateKey] : undefined;
         return (
@@ -219,8 +222,8 @@ function ChartInner({ data, series: allSeries, mode, partialFrom, annotations, h
                 <defs>
                     {first ? (
                         <linearGradient id={`ts-${uid}`} x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor={METRICS[first.metric].color} style={{ stopOpacity: 'var(--tc-chart-fill-top)' }} />
-                            <stop offset="100%" stopColor={METRICS[first.metric].color} stopOpacity={0} />
+                            <stop offset="0%" stopColor={colorOf(first)} style={{ stopOpacity: 'var(--tc-chart-fill-top)' }} />
+                            <stop offset="100%" stopColor={colorOf(first)} stopOpacity={0} />
                         </linearGradient>
                     ) : null}
                 </defs>
@@ -274,13 +277,16 @@ function ChartInner({ data, series: allSeries, mode, partialFrom, annotations, h
                 ))}
                 {withCompare && first?.compareKey ? (
                     <Line
+                        // ts-prev / ts-main: hooks for the ink stage (components/ui/stage.css), which restyles the lines.
+                        className="ts-prev"
                         yAxisId={first.key}
                         dataKey={first.compareKey}
                         type="monotone"
-                        stroke={METRICS[first.metric].color}
+                        // The previous period is a grey dashed line on every surface, never a faded copy of the series.
+                        stroke="var(--color-fg-muted)"
                         strokeWidth={1.5}
-                        strokeDasharray="4 4"
-                        strokeOpacity={0.5}
+                        strokeDasharray="4 5"
+                        strokeOpacity={0.75}
                         dot={false}
                         activeDot={false}
                         connectNulls={false}
@@ -304,12 +310,13 @@ function ChartInner({ data, series: allSeries, mode, partialFrom, annotations, h
                     />
                 ) : null}
                 {series.map((s) => {
-                    const color = METRICS[s.metric].color;
+                    const color = colorOf(s);
                     const common = {
+                        className: 'ts-main',
                         yAxisId: s.key,
                         type: 'monotone' as const,
                         stroke: color,
-                        strokeWidth: 2,
+                        strokeWidth: mode === 'single' ? 2.25 : 2,
                         strokeLinecap: 'round' as const,
                         strokeLinejoin: 'round' as const,
                         connectNulls: false,

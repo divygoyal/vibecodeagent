@@ -13,10 +13,9 @@ function apply(theme: HomeTheme) {
 }
 
 /**
- * Keeps the home page on the visitor's theme (client-side navigation lands here without the inline script,
- * the OS setting can change while the page is open, and the header's theme menu or another tab can change the
- * saved choice), and restores the marketing site's light theme on
- * the way out. Renders nothing.
+ * Keeps the home page on the visitor's chosen theme, light by default (client-side navigation lands here without the
+ * inline script, the OS setting matters while "System" is chosen, and the header's theme menu or another tab can
+ * change the saved choice), and restores the marketing site's light theme on the way out. Renders nothing.
  */
 export function HomeThemeSync() {
     useEffect(() => {

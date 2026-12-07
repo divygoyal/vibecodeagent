@@ -74,7 +74,7 @@ export function TabbedCard<T extends string>({ id, title, description, lead, tab
                 <>
                     <div className="mb-3 flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
                         <div className="min-w-0">
-                            <h3 className="text-title-sm text-fg">{title}</h3>
+                            <h3 className="text-title text-fg">{title}</h3>
                             {description ? <p className="text-meta text-fg-muted">{description}</p> : null}
                         </div>
                         {actions}
@@ -82,19 +82,19 @@ export function TabbedCard<T extends string>({ id, title, description, lead, tab
                     {lead}
                     <div className="mt-4 mb-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border-subtle pt-3">
                         {tabsEl}
-                        {active.meta ? <span className="text-meta text-fg-muted">{active.meta}</span> : null}
+                        {active.meta ? <span className="eyebrow text-fg-muted">{active.meta}</span> : null}
                     </div>
                 </>
             ) : (
                 <>
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                        <h3 className="text-title-sm text-fg">{title}</h3>
+                        <h3 className="text-title text-fg">{title}</h3>
                         <div className="flex min-w-0 items-center gap-1.5">
                             {tabsEl}
                             {actions}
                         </div>
                     </div>
-                    {active.meta ? <div className="mb-1 flex justify-end text-meta text-fg-muted">{active.meta}</div> : null}
+                    {active.meta ? <div className="eyebrow mb-1.5 flex justify-end text-fg-muted">{active.meta}</div> : null}
                 </>
             )}
             <div role="tabpanel" id={`card-${id}-${active.value}`} className="flex min-w-0 flex-1 flex-col">

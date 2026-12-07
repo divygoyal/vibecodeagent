@@ -4,7 +4,6 @@ import dynamic from 'next/dynamic';
 import { useMemo, useState } from 'react';
 
 import { fmtFull } from '@/lib/format';
-import { METRICS } from '@/lib/metrics';
 import { gscToAlpha2 } from '@/lib/builder/countries';
 import { BarList, type BarListItem } from '@/components/charts/BarList';
 import { Card } from '@/components/ui/Card';
@@ -121,7 +120,7 @@ export function GeoCard({ className, mapFirst = true }: { className?: string; ma
     return (
         <Card as="section" aria-label="Locations" className={className}>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                <h3 className="text-title-sm text-fg">Locations</h3>
+                <h3 className="text-title text-fg">Locations</h3>
                 {site.hasGa4 ? (
                     <Tabs<GeoTab> variant="pills" ariaLabel="Locations view" value={tab} onValueChange={setTab}
                         items={[{ value: 'countries', label: 'Countries' }, { value: 'cities', label: 'Cities' }]} />
@@ -137,7 +136,8 @@ export function GeoCard({ className, mapFirst = true }: { className?: string; ma
                             ) : (
                                 <GeoChoropleth
                                     values={data.values}
-                                    color={METRICS[metric].color}
+                                    // One green ramp for every map and heat grid (lime on the dark theme), whatever the metric.
+                                    color="var(--color-accent-text)"
                                     format={fmtFull}
                                     label={site.hasGa4 ? 'Users' : 'Clicks'}
                                     selected={selectedCode}
@@ -146,7 +146,7 @@ export function GeoCard({ className, mapFirst = true }: { className?: string; ma
                             )}
                         </div>
                         <div className="min-w-0">
-                            <div className="mb-1 flex justify-between text-meta text-fg-muted" aria-hidden>
+                            <div className="eyebrow mb-1.5 flex justify-between text-fg-muted" aria-hidden>
                                 <span>{tab === 'countries' ? 'Country' : 'City'}</span>
                                 <span className="flex gap-3"><span>{site.hasGa4 ? 'Users' : 'Clicks'}</span><span className="w-12 text-right">Share</span></span>
                             </div>

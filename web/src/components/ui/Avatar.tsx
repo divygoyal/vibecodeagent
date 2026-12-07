@@ -2,14 +2,18 @@
 
 import { useCallback, useState } from 'react';
 
-import { cn } from '@/lib/cn';
+import { cn, cnOver } from '@/lib/cn';
 
 export interface AvatarProps {
     name?: string | null;
     src?: string | null;
     size?: 24 | 28 | 32 | 40;
+    /** The lime ring of the signed-in person's own avatar (a gap in the surface colour, then lime). */
+    ring?: boolean;
     className?: string;
 }
+
+const RING = 'shadow-[0_0_0_2px_var(--tc-surface),0_0_0_4px_var(--tc-lime-300)]';
 
 function initials(name?: string | null): string {
     const parts = (name ?? '').trim().split(/\s+/).filter(Boolean);
@@ -17,8 +21,8 @@ function initials(name?: string | null): string {
     return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
 }
 
-/** Person avatar: image or initials on brand-soft (DESIGN 3.19). */
-export function Avatar({ name, src, size = 28, className }: AvatarProps) {
+/** Person avatar: image, or initials in the display face on an ink disc (DESIGN 3.19). */
+export function Avatar({ name, src, size = 28, ring, className }: AvatarProps) {
     // Failure is remembered per source, so a new source gets a fresh try.
     const [failedFor, setFailedFor] = useState<string | null>(null);
     const failed = failedFor !== null && failedFor === (src ?? '');
@@ -29,7 +33,7 @@ export function Avatar({ name, src, size = 28, className }: AvatarProps) {
             window.requestAnimationFrame(() => setFailedFor(key));
         }
     }, [src]);
-    const box = cn('inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full', className);
+    const box = cnOver(['inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full', ring && RING], className);
     if (src && !failed) {
         return (
             // eslint-disable-next-line @next/next/no-img-element
@@ -49,7 +53,7 @@ export function Avatar({ name, src, size = 28, className }: AvatarProps) {
     return (
         <span
             aria-hidden
-            className={cn(box, 'bg-brand-soft text-meta font-semibold text-brand-soft-fg', size <= 24 && 'text-caption tracking-normal')}
+            className={cn(box, 'bg-ink font-display font-extrabold tracking-[-0.01em] text-white', size <= 24 ? 'text-[10.5px] leading-none' : size >= 40 ? 'text-[15px] leading-none' : 'text-meta')}
             style={{ width: size, height: size }}
         >
             {initials(name)}

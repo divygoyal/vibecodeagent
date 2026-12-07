@@ -3,7 +3,6 @@
 import { useMemo, useState } from 'react';
 
 import { fmtFull } from '@/lib/format';
-import { METRICS } from '@/lib/metrics';
 import { WeekHourHeatmap } from '@/components/charts/WeekHourHeatmap';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -32,7 +31,7 @@ export function PeakHoursCard({ className }: { className?: string }) {
         <Card as="section" aria-label="Peak hours" className={className}>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                 <div className="min-w-0">
-                    <h3 className="text-title-sm text-fg">Peak hours</h3>
+                    <h3 className="text-title text-fg">Peak hours</h3>
                     <p className="text-meta text-fg-muted">
                         {unit[0].toUpperCase() + unit.slice(1)} by weekday and hour{tz ? `, ${tz.replace(/_/g, ' ')} time` : ', in your GA4 time zone'}
                         {q.data && q.data.days < 14 ? ' · pick 28 days or more for a steadier pattern' : ''}
@@ -48,7 +47,8 @@ export function PeakHoursCard({ className }: { className?: string }) {
             ) : (
                 <>
                     <FindingLine finding={finding} />
-                    <WeekHourHeatmap grid={grid} color={METRICS[metric === 'sessions' ? 'sessions' : 'users'].color} format={fmtFull} unit={unit} highlight={peak && peak.ratio >= 1.15 ? peak : null} />
+                    {/* One hue, light to dark: the lime of the app (deep green on light, lime on dark), not a metric colour. */}
+                    <WeekHourHeatmap grid={grid} color="var(--color-accent-text)" format={fmtFull} unit={unit} highlight={peak && peak.ratio >= 1.15 ? peak : null} />
                 </>
             )}
         </Card>

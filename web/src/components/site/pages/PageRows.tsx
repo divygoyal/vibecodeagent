@@ -5,7 +5,6 @@ import { useMemo } from 'react';
 
 import { cn } from '@/lib/cn';
 import { fmtCompact, fmtFull, fmtPosition } from '@/lib/format';
-import { METRICS } from '@/lib/metrics';
 import { TrendBars } from '@/components/charts/TrendBars';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { MetricDelta } from '@/components/ui/MetricDelta';
@@ -101,7 +100,7 @@ export function PageRows({ limit = 8, action = 'open', withSearch = true }: { li
 
     return (
         <div className="-mx-2">
-            <div className={cn(cols, 'px-2 pb-1.5 text-meta text-fg-muted')} aria-hidden>
+            <div className={cn(cols, 'eyebrow px-2 pb-2 text-fg-muted')} aria-hidden>
                 <span>Page</span>
                 {site.hasGa4 ? <span className="max-sm:hidden">Trend</span> : null}
                 <span className={cn('text-right', site.hasGa4 && 'max-sm:hidden')}>{site.hasGa4 ? 'Views' : 'Clicks'}</span>
@@ -114,25 +113,25 @@ export function PageRows({ limit = 8, action = 'open', withSearch = true }: { li
                     const prev = site.hasGa4 ? r.prevViews : r.prevClicks;
                     const inner = (
                         <>
-                            <PagePath path={r.path} title={r.title} className="text-body-sm font-medium text-fg" />
+                            <PagePath path={r.path} title={r.title} className="text-body-sm font-semibold text-fg" />
                             {site.hasGa4 ? (
                                 <span className="flex flex-col items-end gap-0.5 sm:items-start">
                                     {r.trend && bars ? (
-                                        <TrendBars values={r.trend} max={trendMax} color={METRICS.pageviews.color} partialLast={partialLast} className="max-sm:hidden" />
+                                        <TrendBars values={r.trend} max={trendMax} color="var(--color-fg)" partialLast={partialLast} className="max-sm:hidden" />
                                     ) : <span className="max-sm:hidden" />}
                                     {/* Phones: the value column is hidden; show value + chip here. */}
                                     <span className="flex items-center gap-1.5 sm:hidden">
-                                        <span className="text-body-sm text-fg tabular-nums">{fmtCompact(main)}</span>
+                                        <span className="num text-[12.5px] font-semibold! text-fg">{fmtCompact(main)}</span>
                                         {compareOn && prev !== undefined ? <MetricDelta metric="pageviews" current={main} previous={prev} variant="chip" /> : null}
                                     </span>
                                 </span>
                             ) : null}
                             <span className={cn('flex items-center justify-end gap-1.5', site.hasGa4 && 'max-sm:hidden')}>
-                                <span className="text-body-sm text-fg tabular-nums">{fmtCompact(main)}</span>
+                                <span className="num text-[12.5px] font-semibold! text-fg">{fmtCompact(main)}</span>
                                 {compareOn && prev !== undefined ? <MetricDelta metric={site.hasGa4 ? 'pageviews' : 'clicks'} current={main} previous={prev} variant="chip" /> : null}
                             </span>
-                            {site.hasGa4 && searchCols ? <span className="text-right text-body-sm text-fg-secondary tabular-nums max-sm:hidden">{r.clicks ? fmtFull(r.clicks) : '–'}</span> : null}
-                            {searchCols ? <span className={cn('text-right text-body-sm text-fg-secondary tabular-nums', site.hasGa4 && 'max-sm:hidden')}>{r.position ? fmtPosition(r.position) : '–'}</span> : null}
+                            {site.hasGa4 && searchCols ? <span className="num text-right text-[12.5px] text-fg-secondary max-sm:hidden">{r.clicks ? fmtFull(r.clicks) : '–'}</span> : null}
+                            {searchCols ? <span className={cn('num text-right text-[12.5px] text-fg-secondary', site.hasGa4 && 'max-sm:hidden')}>{r.position ? fmtPosition(r.position) : '–'}</span> : null}
                         </>
                     );
                     const rowCls = cn(cols, 'min-h-10 rounded-md px-2 py-1 text-left hover:bg-subtle/50');

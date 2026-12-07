@@ -3,13 +3,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import useSWR from 'swr';
-import { Plus, ShieldCheck, SlidersHorizontal, Link2, Trophy } from 'lucide-react';
+import { ArrowRight, Plus, ShieldCheck, SlidersHorizontal, Link2, Trophy } from 'lucide-react';
 
 import { Banner } from '@/components/ui/Banner';
 import { Button, buttonClasses } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
 import { Favicon } from '@/components/ui/Favicon';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { Stage } from '@/components/ui/Stage';
 import { toast } from '@/components/ui/Toaster';
 import { PageHeader } from '@/components/shell/PageHeader';
 import { cn } from '@/lib/cn';
@@ -19,15 +19,19 @@ import { SitePicker } from './SitePicker';
 
 const fetcher = (url: string) => fetch(url, { cache: 'no-store' }).then((r) => r.json() as Promise<{ entries: MyEntry[] }>);
 
+/** The invitation to list a first site, on the ink stage (the app's lead-panel language). */
 function JoinHero({ onStart }: { onStart: () => void }) {
     return (
-        <Card padding="lg" className="flex flex-col items-start gap-6">
+        <Stage aria-label="Join the leaderboard" className="flex flex-col items-start gap-7 p-6 md:p-9">
             <div>
-                <span className="mb-3 flex size-10 items-center justify-center rounded-xl bg-brand-soft text-brand-soft-fg"><Trophy aria-hidden size={20} strokeWidth={1.75} /></span>
-                <h2 className="text-heading text-fg">Get on the verified leaderboard</h2>
-                <p className="mt-1 max-w-[560px] text-body-lg text-fg-secondary">Show real traffic on a public profile, rank against other verified sites, and let sponsors and buyers find you. Free.</p>
+                <p className="tc-stage-eyebrow eyebrow"><Trophy aria-hidden size={14} strokeWidth={2} className="text-accent" />Public leaderboard</p>
+                <h2 className="tc-stage-h mt-4 md:text-[36px]!">
+                    Get on the <b>verified</b> leaderboard.{' '}
+                    <span className="tc-stage-h2">Free, with a backlink to your site.</span>
+                </h2>
+                <p className="tc-stage-p mt-4 max-w-[60ch]! text-[14px]!">Show real traffic on a public profile, rank against other verified sites, and let sponsors and buyers find you.</p>
             </div>
-            <ul className="grid w-full gap-3 grid-cols-1 sm:grid-cols-3">
+            <ul className="grid w-full grid-cols-1 gap-2 sm:grid-cols-3">
                 {[
                     [ShieldCheck, 'Verified owner', 'We check Search Console ownership daily, so only the real owner can be ranked.'],
                     [SlidersHorizontal, 'You choose what is public', 'Exact, a range, or hidden for every number. Countries and queries stay off until you turn them on.'],
@@ -35,16 +39,19 @@ function JoinHero({ onStart }: { onStart: () => void }) {
                 ].map(([Icon, title, sub]) => {
                     const I = Icon as typeof ShieldCheck;
                     return (
-                        <li key={title as string} className="rounded-control border border-border-subtle p-4">
-                            <I aria-hidden size={18} strokeWidth={1.75} className="text-brand-text" />
-                            <p className="mt-2 text-body font-semibold text-fg">{title as string}</p>
-                            <p className="mt-0.5 text-body-sm text-fg-muted">{sub as string}</p>
+                        <li key={title as string} className="rounded-[18px] bg-white/[0.06] p-4">
+                            <I aria-hidden size={18} strokeWidth={1.75} className="text-accent" />
+                            <p className="mt-2.5 text-body font-bold text-white">{title as string}</p>
+                            <p className="mt-1 text-body-sm text-fg-secondary">{sub as string}</p>
                         </li>
                     );
                 })}
             </ul>
-            <Button variant="primary" size="lg" onClick={onStart}>Join the leaderboard</Button>
-        </Card>
+            <button type="button" onClick={onStart} className="tc-stage-btn tc-stage-btn-accent h-12! px-5! text-[14px]!">
+                Join the leaderboard
+                <ArrowRight aria-hidden size={16} strokeWidth={2} />
+            </button>
+        </Stage>
     );
 }
 

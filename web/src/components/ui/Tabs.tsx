@@ -5,7 +5,7 @@ import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, ty
 import { motion, useReducedMotion } from 'framer-motion';
 import { ChevronRight, type LucideIcon } from 'lucide-react';
 
-import { cn } from '@/lib/cn';
+import { cn, cnOver } from '@/lib/cn';
 
 export interface TabItem<T extends string = string> {
     value: T;
@@ -157,15 +157,15 @@ export function Tabs<T extends string = string>({ items, value, onValueChange, v
     const left = before ? `transparent ${cutBefore ?? 0}px, #000 ${(cutBefore ?? 0) + 24}px, ` : '';
     const mask = more || before ? `linear-gradient(to right, ${left}${right})` : undefined;
     return (
-        <div className={cn('relative min-w-0', className)}>
+        <div className={cnOver(['relative min-w-0'], className)}>
         <div
             ref={scrollRef}
             role={isRouting ? undefined : 'tablist'}
             aria-label={ariaLabel}
             className={cn(
                 'flex overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
-                // pills: room inside the scroll box for the 44px touch hit area (overflow clips it otherwise)
-                underline ? 'gap-5 border-b border-border-subtle' : 'gap-1 pointer-coarse:-my-1.5 pointer-coarse:py-1.5',
+                // Room inside the scroll box for the 44px touch hit area (overflow clips it otherwise).
+                underline ? 'gap-1.5 pointer-coarse:-my-1 pointer-coarse:py-1' : 'gap-1 pointer-coarse:-my-1.5 pointer-coarse:py-1.5',
             )}
             style={mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined}
         >
@@ -176,24 +176,29 @@ export function Tabs<T extends string = string>({ items, value, onValueChange, v
                     'relative flex shrink-0 items-center gap-1.5 whitespace-nowrap transition-colors duration-120 ease-standard',
                     // Touch: 44px hit area (narrow labels like "Top" are 23px wide), no layout change.
                     'pointer-coarse:after:absolute pointer-coarse:after:-inset-x-2.5',
-                    underline ? 'pointer-coarse:after:inset-y-0' : 'pointer-coarse:after:-inset-y-1.5',
+                    underline ? 'pointer-coarse:after:-inset-y-1' : 'pointer-coarse:after:-inset-y-1.5',
+                    // Page tabs: a row of pills, white with a hairline, the current one filled ink (lime on dark); the fill
+                    // slides between tabs. Card tabs are the same pills, smaller and bare until chosen.
                     underline
-                        ? cn('h-10 text-body font-medium', active ? 'text-fg' : 'text-fg-muted hover:text-fg')
-                        : cn('h-7 rounded-md px-2.5 text-body-sm font-medium pointer-coarse:h-8', active ? 'bg-subtle text-fg' : 'text-fg-muted hover:text-fg'),
+                        ? cn(
+                            'isolate h-9 rounded-full border px-4 text-body-sm font-bold',
+                            active ? 'border-transparent text-brand-fg' : 'border-border-subtle bg-surface text-fg-secondary hover:border-border-strong hover:text-fg',
+                        )
+                        : cn('h-7 rounded-full px-3 text-[12.5px] leading-4 font-bold pointer-coarse:h-8', active ? 'bg-brand text-brand-fg' : 'text-fg-muted hover:bg-subtle hover:text-fg'),
                     t.disabled && 'pointer-events-none opacity-50',
                 );
                 const inner = (
                     <>
-                        {Icon && (!underline || showIcons) ? <Icon aria-hidden size={16} strokeWidth={1.75} className={underline ? 'max-md:hidden' : undefined} /> : null}
-                        <span>{t.label}</span>
-                        {t.count !== undefined && t.count !== null ? <span className="text-meta text-fg-muted tabular-nums">{t.count}</span> : null}
                         {underline && active ? (
                             <motion.span
                                 layoutId={`tab-${id}`}
-                                transition={reduce ? { duration: 0 } : { duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-                                className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-fg"
+                                transition={reduce ? { duration: 0 } : { duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                                className="absolute -inset-px -z-10 rounded-full bg-brand"
                             />
                         ) : null}
+                        {Icon && (!underline || showIcons) ? <Icon aria-hidden size={16} strokeWidth={1.75} className={underline ? 'max-md:hidden' : undefined} /> : null}
+                        <span>{t.label}</span>
+                        {t.count !== undefined && t.count !== null ? <span className={cn('text-meta tabular-nums', active ? 'opacity-70' : 'text-fg-muted')}>{t.count}</span> : null}
                     </>
                 );
                 if (t.href) {
@@ -223,7 +228,7 @@ export function Tabs<T extends string = string>({ items, value, onValueChange, v
             })}
         </div>
             {more ? (
-                <span aria-hidden className={cn('pointer-events-none absolute right-0 flex items-center text-fg-muted', underline ? 'top-0 h-10' : 'inset-y-0')}>
+                <span aria-hidden className={cn('pointer-events-none absolute right-0 flex items-center text-fg-muted', underline ? 'top-0 h-9' : 'inset-y-0')}>
                     <ChevronRight size={16} strokeWidth={2} />
                 </span>
             ) : null}

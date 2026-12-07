@@ -4,7 +4,7 @@ import { useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { Dialog } from 'radix-ui';
 
-import { cn } from '@/lib/cn';
+import { cnOver } from '@/lib/cn';
 import { Button } from './Button';
 import { useHideChatWidget } from './useHideChatWidget';
 import { useReturnFocus } from './useReturnFocus';
@@ -52,36 +52,36 @@ export function Modal({ open, onOpenChange, title, description, children, footer
         <Dialog.Root open={open} onOpenChange={onOpenChange}>
             {trigger ? <Dialog.Trigger asChild>{trigger}</Dialog.Trigger> : null}
             <Dialog.Portal>
-                <Dialog.Overlay className="fixed inset-0 z-70 bg-overlay animate-fade-in" />
+                {/* The page blurs a little behind a dialog, as behind every sheet of the brand. */}
+                <Dialog.Overlay className="fixed inset-0 z-70 bg-overlay backdrop-blur-[4px] animate-fade-in" />
                 <Dialog.Content
                     ref={content}
                     {...returnFocus}
                     onOpenAutoFocus={openFocus}
                     aria-describedby={description ? undefined : undefined}
-                    className={cn(
+                    className={cnOver([
                         'tc-ui fixed z-70 flex flex-col bg-surface-raised text-body text-fg shadow-modal outline-none',
                         // mobile: bottom sheet
-                        'inset-x-0 bottom-0 max-h-[90dvh] rounded-t-2xl animate-sheet-up pb-[env(safe-area-inset-bottom)]',
+                        'inset-x-0 bottom-0 max-h-[90dvh] rounded-t-[26px] animate-sheet-up pb-[env(safe-area-inset-bottom)]',
                         // desktop: centred
                         'md:inset-x-auto md:bottom-auto md:top-1/2 md:left-1/2 md:max-h-[85dvh] md:w-[calc(100vw-48px)] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-modal md:pb-0 md:animate-pop-in',
                         WIDTH[size],
-                        className,
-                    )}
+                    ], className)}
                 >
                     <div aria-hidden className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-border-strong md:hidden" />
-                    <div className="flex items-start justify-between gap-4 p-5 pb-0">
+                    <div className="flex items-start justify-between gap-4 p-6 pb-0">
                         <div className="min-w-0">
-                            <Dialog.Title className="text-title text-fg">{title}</Dialog.Title>
-                            {description ? <Dialog.Description className="mt-1 text-body text-fg-muted">{description}</Dialog.Description> : null}
+                            <Dialog.Title className="font-display text-[22px] leading-[1.15] font-bold tracking-[-0.035em] text-balance text-fg">{title}</Dialog.Title>
+                            {description ? <Dialog.Description className="mt-2 text-body text-pretty text-fg-secondary">{description}</Dialog.Description> : null}
                         </div>
                         {hideClose ? null : (
                             <Dialog.Close asChild>
-                                <Button variant="ghost" size="md" iconOnly icon={X} aria-label="Close" className="-mt-1 -mr-1 size-8" />
+                                <Button variant="secondary" size="md" iconOnly icon={X} aria-label="Close" className="-mt-1 -mr-1 bg-surface-sunken shadow-none" />
                             </Dialog.Close>
                         )}
                     </div>
-                    <div className="min-h-0 flex-1 overflow-y-auto p-5">{children}</div>
-                    {footer ? <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border-subtle p-4">{footer}</div> : null}
+                    <div className="min-h-0 flex-1 overflow-y-auto p-6">{children}</div>
+                    {footer ? <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border-subtle px-6 py-4">{footer}</div> : null}
                 </Dialog.Content>
             </Dialog.Portal>
         </Dialog.Root>

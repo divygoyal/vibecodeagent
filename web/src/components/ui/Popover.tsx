@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { Popover as P } from 'radix-ui';
 
-import { cn } from '@/lib/cn';
+import { cnOver } from '@/lib/cn';
 
 export const Popover = P.Root;
 export const PopoverTrigger = P.Trigger;
@@ -30,11 +30,10 @@ export function PopoverContent({ children, className, side = 'bottom', align = '
                 align={align}
                 sideOffset={sideOffset}
                 collisionPadding={8}
-                className={cn(
-                    'tc-ui z-75 rounded-popover border border-border-subtle bg-surface-raised text-body text-fg shadow-popover',
+                className={cnOver([
+                    'tc-ui z-75 rounded-[18px] border border-border-subtle bg-surface-raised text-body text-fg shadow-popover',
                     'animate-pop-in outline-none',
-                    className,
-                )}
+                ], className)}
                 {...rest}
             >
                 {children}

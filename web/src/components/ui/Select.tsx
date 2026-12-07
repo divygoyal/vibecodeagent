@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { Select as S } from 'radix-ui';
 
-import { cn } from '@/lib/cn';
+import { cn, cnOver } from '@/lib/cn';
 
 export interface SelectOption<T extends string = string> {
     value: T;
@@ -42,15 +42,15 @@ export function Select<T extends string = string>({
         <S.Root value={value} onValueChange={(v) => onValueChange(v as T)} disabled={disabled}>
             <S.Trigger
                 aria-label={ariaLabel ?? label}
-                className={cn(
-                    'tc-control tap-area inline-flex min-w-40 items-center gap-1.5 rounded-control border border-border bg-surface px-3 text-left text-fg',
-                    'transition-colors duration-120 hover:border-border-strong data-[state=open]:border-border-strong',
-                    'focus-visible:outline-2 disabled:opacity-50 data-[placeholder]:text-fg-muted',
-                    size === 'md' ? 'h-9 text-body' : 'h-8 text-body-sm',
-                    className,
-                )}
+                className={cnOver([
+                    // A pill, like every second-rank control (ui/buttonStyles): white, hairline, bold value.
+                    'tc-control tap-area inline-flex min-w-40 items-center gap-1.5 rounded-full border border-border bg-surface pl-4 pr-3 text-left font-semibold text-fg shadow-xs',
+                    'transition-colors duration-120 hover:border-border-strong data-[state=open]:border-fg',
+                    'focus-visible:outline-2 disabled:opacity-50 data-[placeholder]:font-normal data-[placeholder]:text-fg-muted',
+                    size === 'md' ? 'h-9 text-body-sm' : 'h-8 text-[12.5px] leading-4',
+                ], className)}
             >
-                {label ? <span className="shrink-0 text-fg-muted">{label}</span> : null}
+                {label ? <span className="shrink-0 font-normal text-fg-muted">{label}</span> : null}
                 <span className="min-w-0 flex-1 truncate">
                     <S.Value placeholder={placeholder} />
                 </span>
@@ -66,7 +66,7 @@ export function Select<T extends string = string>({
                     collisionPadding={8}
                     className={cn(
                         'tc-ui z-75 max-h-[var(--radix-select-content-available-height)] min-w-[var(--radix-select-trigger-width)] overflow-hidden',
-                        'rounded-popover border border-border-subtle bg-surface-raised p-1 text-body text-fg shadow-popover animate-pop-in',
+                        'rounded-[16px] border border-border-subtle bg-surface-raised p-1.5 text-body text-fg shadow-popover animate-pop-in',
                         contentClassName,
                     )}
                 >
@@ -78,8 +78,8 @@ export function Select<T extends string = string>({
                                 textValue={o.textValue}
                                 disabled={o.disabled}
                                 className={cn(
-                                    'relative flex h-8 pointer-coarse:h-11 cursor-default select-none items-center gap-2 rounded-md pl-2 pr-8 outline-none',
-                                    'data-[highlighted]:bg-subtle data-[disabled]:text-fg-faint',
+                                    'relative flex h-[34px] pointer-coarse:h-11 cursor-default select-none items-center gap-2 rounded-[10px] pl-2.5 pr-8 outline-none',
+                                    'data-[highlighted]:bg-subtle data-[disabled]:text-fg-faint data-[state=checked]:font-semibold',
                                     size === 'sm' && 'text-body-sm',
                                 )}
                             >

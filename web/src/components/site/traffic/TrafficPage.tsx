@@ -64,7 +64,7 @@ export function TrafficPage() {
     const params = useSearchParams();
     const legacyPerformance = params?.get('tab') === 'performance';
     useEffect(() => {
-        if (legacyPerformance && site.host) router.replace(`${siteHref(site.host, 'actions')}/audit`);
+        if (legacyPerformance && site.host) router.replace(`${siteHref(site.host, 'search')}/audit`);
     }, [legacyPerformance, site.host, router]);
 
     // Realtime and Retention have their own windows: no date controls there, the subtitle names the window

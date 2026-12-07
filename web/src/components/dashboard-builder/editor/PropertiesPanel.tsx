@@ -328,8 +328,8 @@ function ScorecardTarget({ widget, edit }: { widget: Extract<WidgetDef, { type: 
     return (
         <Field label="Target for the period" hint={pct ? 'In %. Shows progress and turns green when met.' : 'Shows progress and turns green when met. For position, lower is better.'}>
             <div className="flex items-center gap-2">
-                <input aria-label="Target" inputMode="decimal" value={draft} placeholder={pct ? 'e.g. 3' : 'e.g. 5000'} onChange={(e) => commit(e.target.value)} className="h-9 w-28 rounded-control border border-border bg-surface px-3 text-body tabular-nums text-fg" />
-                {t ? <input aria-label="Target label" value={t.label ?? ''} placeholder="Label (Goal)" maxLength={40} onChange={(e) => edit((w) => cfg(w as typeof widget, { target: { value: t.value, label: e.target.value || undefined } }), 'target-label')} className="h-9 min-w-0 flex-1 rounded-control border border-border bg-surface px-3 text-body text-fg" /> : null}
+                <input aria-label="Target" inputMode="decimal" value={draft} placeholder={pct ? 'e.g. 3' : 'e.g. 5000'} onChange={(e) => commit(e.target.value)} className="field h-9 w-28 text-body tabular-nums" />
+                {t ? <input aria-label="Target label" value={t.label ?? ''} placeholder="Label (Goal)" maxLength={40} onChange={(e) => edit((w) => cfg(w as typeof widget, { target: { value: t.value, label: e.target.value || undefined } }), 'target-label')} className="field h-9 min-w-0 flex-1 text-body" /> : null}
             </div>
         </Field>
     );

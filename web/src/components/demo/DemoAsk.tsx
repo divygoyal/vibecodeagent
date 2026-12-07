@@ -49,10 +49,10 @@ export function DemoAsk() {
             <div className="mx-auto flex w-full min-w-0 max-w-[760px] flex-1 flex-col">
                 {asked.length === 0 ? (
                     <div className="flex flex-col items-center py-8 text-center">
-                        <span className="mb-4 flex size-10 items-center justify-center rounded-xl bg-subtle text-fg-muted">
-                            <Sparkles aria-hidden size={20} strokeWidth={1.75} />
+                        <span className="mb-5 flex size-12 items-center justify-center rounded-[15px] bg-ink text-[var(--tc-lime-300)]">
+                            <Sparkles aria-hidden size={22} strokeWidth={1.75} />
                         </span>
-                        <h2 className="text-title text-balance text-fg md:text-heading">Ask anything about your sites</h2>
+                        <h2 className="text-heading text-balance text-fg md:text-heading-lg">Ask anything about your sites</h2>
                         <p className="mt-2 max-w-[480px] text-body text-fg-muted">
                             In the demo, pick a question to see a sample answer from the demo data. With your own Google data you can ask anything.
                         </p>
@@ -64,8 +64,8 @@ export function DemoAsk() {
                             if (!s) return null;
                             return (
                                 <div key={id} ref={i === asked.length - 1 ? lastRef : undefined} className="scroll-mt-20">
-                                    <div className="mb-6 flex justify-end">
-                                        <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-card bg-subtle px-4 py-2.5 text-body-lg text-fg">{s.question}</p>
+                                    <div className="mb-5 flex justify-end">
+                                        <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-[20px_20px_6px_20px] bg-ink px-4 py-3 text-[15px] leading-[1.45] text-white">{s.question}</p>
                                     </div>
                                     {typing === id ? (
                                         <p className="mb-8 flex items-center gap-2 text-body-sm text-fg-muted">
@@ -73,8 +73,8 @@ export function DemoAsk() {
                                             Reading the sample data…
                                         </p>
                                     ) : (
-                                        <article aria-label="Sample answer" className="mb-8">
-                                            <Badge variant="neutral" className="mb-3">Sample answer · demo data</Badge>
+                                        <article aria-label="Sample answer" className="mb-8 min-w-0 rounded-[20px_20px_20px_6px] border border-border-subtle bg-surface px-4 py-4 shadow-card md:px-5">
+                                            <Badge variant="brand" className="mb-3 h-6 rounded-full px-2.5 text-[11.5px]">Sample answer · demo data</Badge>
                                             <ChatMessageRenderer content={s.answer} />
                                         </article>
                                     )}
@@ -87,7 +87,7 @@ export function DemoAsk() {
                 {error ? <p className="py-4 text-center text-body-sm text-fg-muted">The sample questions could not be loaded. Reload the page to try again.</p> : null}
                 {remaining.length > 0 ? (
                     <div className={cn(asked.length > 0 && 'mb-4')}>
-                        {asked.length > 0 ? <p className="mb-2 text-meta font-medium text-fg-muted">More sample questions</p> : null}
+                        {asked.length > 0 ? <p className="eyebrow mb-2.5 text-fg-muted">More sample questions</p> : null}
                         <ul className="grid w-full grid-cols-1 gap-2.5 text-left sm:grid-cols-2">
                             {remaining.map((s) => {
                                 const Icon = ICONS[s.id] ?? Sparkles;
@@ -115,7 +115,7 @@ export function DemoAsk() {
             {/* Composer, off in the demo (not sticky: nothing to type, and it would cover the questions) */}
             <div className="mt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
                 <div className="mx-auto w-full max-w-[760px]">
-                    <div className="tc-card rounded-card border border-border bg-surface-sunken p-3">
+                    <div className="tc-card rounded-[20px] border border-border bg-surface-sunken p-3">
                         <label htmlFor="ask-composer" className="sr-only">Ask about your traffic</label>
                         <textarea
                             id="ask-composer"
@@ -126,7 +126,7 @@ export function DemoAsk() {
                         />
                         <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                             <Button variant="google" size="sm" onClick={connectGoogleFromDemo}><GoogleMark size={16} />Connect Google to ask your own</Button>
-                            <Button variant="primary" iconOnly icon={ArrowUp} aria-label="Send question" disabled className="size-9 rounded-full" />
+                            <Button variant="accent" iconOnly icon={ArrowUp} aria-label="Send question" disabled className="size-9 rounded-[12px]" />
                         </div>
                     </div>
                     <p className="mt-2 px-1 text-meta text-fg-muted">Demo: answers are samples written from the demo data. No AI runs here.</p>

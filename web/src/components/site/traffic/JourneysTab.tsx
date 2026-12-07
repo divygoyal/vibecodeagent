@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 
 import { fmtDateRange, fmtFull } from '@/lib/format';
-import { CATEGORICAL_OTHER, channelColor, METRICS } from '@/lib/metrics';
+import { CATEGORICAL_OTHER, channelColor } from '@/lib/metrics';
 import { fmtShare } from '@/components/charts/style';
 import { useElementWidth } from '@/components/charts/useElementWidth';
 import { Card, CardHeader } from '@/components/ui/Card';
@@ -28,15 +28,19 @@ const CHART_MIN = 640;
 
 interface Styled { nodes: FlowChartNode[]; links: FlowChartLink[] }
 
-/** Labels and colours for a flow (channel colours, sessions, page views, key events; "Other" and end states grey). */
+/**
+ * Labels and colours for a flow. Colour only where it names something: a channel keeps its own colour (the same one
+ * as in Sources), pages and searches are the brand's mark (ink on light, lime on dark), a key event is the lime of a
+ * good outcome, and "Other" and the end states are grey.
+ */
 function styleFlow(flow: Flow, label: (n: FlowNode) => { label: string; title?: string }): Styled {
     const color = (n: FlowNode) => {
         switch (n.kind) {
             case 'channel': return channelColor(n.name);
-            case 'landing': return METRICS.sessions.color;
-            case 'next': return METRICS.pageviews.color;
-            case 'key': return METRICS.conversions.color;
-            case 'query': return METRICS.clicks.color;
+            case 'landing':
+            case 'next':
+            case 'query': return 'var(--color-brand)';
+            case 'key': return 'var(--color-accent-deep)';
             default: return CATEGORICAL_OTHER;
         }
     };
@@ -224,7 +228,7 @@ export function JourneysTab() {
     }), [landing.data, siteHost, next]);
     const hasNext = Boolean(journeys.data?.next.length);
     return (
-        <div className="flex flex-col gap-4">
+        <div className="stagger flex flex-col gap-4">
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                 <MetricTile metric="pageviews" label="Pages per session" format="position" better="up" value={t && t.sessions ? Math.round((t.pageviews / t.sessions) * 100) / 100 : null} previous={prev === undefined ? undefined : prev && prev.sessions ? Math.round((prev.pageviews / prev.sessions) * 100) / 100 : null} loading={loading} comparisonLabel={compareText} />
                 <MetricTile metric="sessions" label="Avg. session duration" format="duration" value={t?.avgDuration} previous={prev === undefined ? undefined : prev?.avgDuration ?? null} loading={loading} comparisonLabel={compareText} />

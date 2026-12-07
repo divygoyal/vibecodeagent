@@ -165,6 +165,16 @@ export function channelColor(channel: string): string {
     return CATEGORICAL_OTHER;
 }
 
+/**
+ * The device split of the site pages in the brand's three fills: Desktop ink, Mobile lime, Tablet grey (styles/tokens.css,
+ * --tc-part-*). Fixed per device like every entity colour. For a split where each part is labelled next to its fill (the
+ * device bar and donut); series on a chart keep deviceColor below, which holds its contrast as a thin line.
+ */
+export function deviceFill(device: string): string {
+    const d = device.toLowerCase();
+    return `var(--tc-part-${d === 'desktop' ? 1 : d === 'mobile' ? 2 : d === 'tablet' ? 3 : 4})`;
+}
+
 /** Fixed device colours: Desktop 1, Mobile 2, Tablet 3. */
 export function deviceColor(device: string): string {
     const d = device.toLowerCase();

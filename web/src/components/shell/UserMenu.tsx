@@ -2,9 +2,10 @@
 
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { CreditCard, LogOut, Monitor, Moon, MoreHorizontal, Sun, User } from 'lucide-react';
+import { CreditCard, LogOut, Monitor, Moon, MoreHorizontal, Plug, Sun, User } from 'lucide-react';
 
 import { cn } from '@/lib/cn';
+import { CONNECT_AI_HREF, FEATURES } from '@/lib/features';
 import { useThemePreference, type ThemePreference } from '@/lib/theme';
 import { Avatar } from '@/components/ui/Avatar';
 import {
@@ -17,7 +18,7 @@ import { DEMO_USER_LABEL } from '@/lib/publicDemo/config';
 
 type SessionUser = { id?: string; name?: string | null; email?: string | null; image?: string | null };
 
-/** Avatar, name, email and a menu with Account, Appearance (Light/Dark/System), Plan and Sign out. */
+/** Avatar, name, email and a menu with Account, Appearance (Light/Dark/System), Connect AI (Plan when plans are on) and Sign out. */
 export function UserMenu({ collapsed = false, onNavigate }: { collapsed?: boolean; onNavigate?: () => void }) {
     const { data: session } = useSession();
     const user = session?.user as SessionUser | undefined;
@@ -33,8 +34,8 @@ export function UserMenu({ collapsed = false, onNavigate }: { collapsed?: boolea
     const menu = (
         <DropdownMenuContent align={collapsed ? 'start' : 'end'} side={collapsed ? 'right' : 'top'} className="w-60">
             <DropdownMenuLabel className="normal-case tracking-normal">
-                <span className="block truncate text-body-sm font-medium text-fg">{user.name}</span>
-                <span className="block truncate text-meta text-fg-muted">{demo ? DEMO_USER_LABEL : user.email}</span>
+                <span className="block truncate text-body-sm font-bold text-fg">{user.name}</span>
+                <span className="block truncate text-meta font-normal text-fg-muted">{demo ? DEMO_USER_LABEL : user.email}</span>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem icon={User} onSelect={() => go('/dashboard/settings')}>Account</DropdownMenuItem>
@@ -48,7 +49,10 @@ export function UserMenu({ collapsed = false, onNavigate }: { collapsed?: boolea
                     </DropdownMenuRadioGroup>
                 </DropdownMenuSubContent>
             </DropdownMenuSub>
-            {demo ? null : <DropdownMenuItem icon={CreditCard} onSelect={() => go('/dashboard/plan')}>Plan</DropdownMenuItem>}
+            {/* Plans are switched off (lib/features.ts): Connect AI takes Plan's place, for the demo too. */}
+            {FEATURES.plans
+                ? (demo ? null : <DropdownMenuItem icon={CreditCard} onSelect={() => go('/dashboard/plan')}>Plan</DropdownMenuItem>)
+                : <DropdownMenuItem icon={Plug} onSelect={() => go(CONNECT_AI_HREF)}>Connect AI</DropdownMenuItem>}
             <DropdownMenuSeparator />
             {/* The demo has no account to sign out of: leave it (the visitor's own session stays as it was). */}
             {demo
@@ -62,7 +66,7 @@ export function UserMenu({ collapsed = false, onNavigate }: { collapsed?: boolea
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                     <button type="button" aria-label={`Account menu for ${user.name ?? 'you'}`} className="mx-auto flex size-10 items-center justify-center rounded-control hover:bg-subtle">
-                        <Avatar name={user.name} src={user.image} size={28} />
+                        <Avatar name={user.name} src={user.image} size={28} ring />
                     </button>
                 </DropdownMenuTrigger>
                 {menu}
@@ -71,10 +75,11 @@ export function UserMenu({ collapsed = false, onNavigate }: { collapsed?: boolea
     }
 
     return (
-        <div className="flex items-center gap-2.5 rounded-control px-2 py-1.5">
-            <Avatar name={user.name} src={user.image} size={28} />
+        <div className="flex items-center gap-3 rounded-control px-2.5 py-1.5">
+            {/* The signed-in person's avatar wears the lime ring. */}
+            <Avatar name={user.name} src={user.image} size={28} ring />
             <div className="min-w-0 flex-1">
-                <p className="truncate text-body-sm font-medium text-fg">{user.name}</p>
+                <p className="truncate text-body-sm font-bold text-fg">{user.name}</p>
                 <p className="truncate text-meta text-fg-muted">{demo ? DEMO_USER_LABEL : user.email}</p>
             </div>
             <DropdownMenu>

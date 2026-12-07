@@ -41,7 +41,8 @@ export function IntervalSwitch({ days, className }: { days: number; className?: 
         <SegmentedControl<Interval>
             ariaLabel="Chart interval"
             size="sm"
-            variant="neutral"
+            // The chosen interval is filled like every chosen control: ink on a white card, lime on the ink stage.
+            variant="brand"
             value={interval}
             onChange={set}
             // Phones: the card header has no room; day is the default there.
@@ -244,7 +245,7 @@ export function NotesPopover({ start, end, scope, notes, onChanged, failed, trig
             toast.error("Couldn't delete the note.");
         }
     };
-    const field = 'h-9 w-full rounded-control border border-border-subtle bg-surface px-3 text-body text-fg placeholder:text-fg-faint focus-visible:outline-2 focus-visible:outline-brand';
+    const field = 'field h-9 w-full text-body';
     return (
         <Popover open={open} onOpenChange={(o) => { setOpen(o); if (o) setDate(end); }}>
             <PopoverTrigger asChild>

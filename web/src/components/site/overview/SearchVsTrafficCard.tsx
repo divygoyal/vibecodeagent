@@ -81,7 +81,8 @@ export function SearchVsTrafficCard({ className }: { className?: string }) {
             <DualAxisChart
                 data={rows}
                 left={{ key: 'clicks', label: 'Search clicks (Search Console)', color: METRICS.clicks.color }}
-                right={{ key: 'sessions', label: 'Google organic sessions (GA4)', color: METRICS.sessions.color }}
+                // The two lead colours of the app: Search Console in ink, Analytics in the deep lime (lime and white on dark).
+                right={{ key: 'sessions', label: 'Google organic sessions (GA4)', color: METRICS.users.color }}
                 annotations={toAnnotations(marks.markers)}
                 titleFor={interval === 'day' ? undefined : (d) => `${interval === 'week' ? 'Week' : 'Month'} of ${fmtDay(d)}`}
                 height={260}

@@ -140,7 +140,7 @@ export function deriveBrand(hex: string, mode: 'light' | 'dark', surface: string
 
 /** Surface colour per theme and mode (deriveBrand checks contrast against it). */
 export const SURFACES: Record<string, { light: string; dark: string }> = {
-    trafficclaw: { light: '#ffffff', dark: '#15171c' },
+    trafficclaw: { light: '#ffffff', dark: '#131417' },
     executive: { light: '#ffffff', dark: '#141b29' },
     analyst: { light: '#ffffff', dark: '#12141a' },
     midnight: { light: '#ffffff', dark: '#0d1117' },

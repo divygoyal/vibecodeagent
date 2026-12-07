@@ -42,21 +42,23 @@ export function Toaster() {
             gap={8}
             duration={4000}
             closeButton={false}
+            // The icons take their colour from the toast (globals.css, .tc-toast: lime, amber to warn, coral on a failure).
             icons={{
-                success: <CheckCircle2 aria-hidden size={16} strokeWidth={1.75} className="text-up" />,
-                warning: <AlertTriangle aria-hidden size={16} strokeWidth={1.75} className="text-warn" />,
-                error: <XCircle aria-hidden size={16} strokeWidth={1.75} className="text-down" />,
-                info: <Info aria-hidden size={16} strokeWidth={1.75} className="text-info" />,
-                loading: <Loader2 aria-hidden size={16} strokeWidth={1.75} className="animate-spin text-fg-muted" />,
+                success: <CheckCircle2 aria-hidden size={17} strokeWidth={2} />,
+                warning: <AlertTriangle aria-hidden size={17} strokeWidth={2} />,
+                error: <XCircle aria-hidden size={17} strokeWidth={2} />,
+                info: <Info aria-hidden size={17} strokeWidth={2} />,
+                loading: <Loader2 aria-hidden size={17} strokeWidth={2} className="animate-spin" />,
             }}
             toastOptions={{
                 unstyled: true,
                 classNames: {
                     toast: 'tc-toast',
-                    title: 'text-body font-medium',
-                    description: 'text-body-sm text-fg-muted',
-                    actionButton: 'ml-auto h-7 shrink-0 rounded-md px-2 text-body-sm font-medium text-fg hover:bg-subtle',
-                    cancelButton: 'h-7 shrink-0 rounded-md px-2 text-body-sm text-fg-muted hover:bg-subtle',
+                    title: 'text-body-sm font-bold',
+                    description: 'text-body-sm',
+                    // On the ink slab: a glass pill with the lime word, and a quiet second button.
+                    actionButton: 'ml-auto h-7 shrink-0 rounded-full bg-white/10 px-3 text-[12.5px] font-bold text-[#c8f169] hover:bg-white/15',
+                    cancelButton: 'h-7 shrink-0 rounded-full px-2.5 text-[12.5px] font-semibold text-[#b9bcc6] hover:bg-white/10',
                 },
             }}
         />

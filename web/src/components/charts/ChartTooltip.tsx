@@ -36,12 +36,13 @@ export interface ChartTooltipCardProps {
  */
 export function ChartTooltipCard({ title, subtitle, rows, partial, className, footer }: ChartTooltipCardProps) {
     return (
-        <div className={cn('pointer-events-none min-w-[180px] rounded-popover border border-border-subtle bg-surface-raised p-3 shadow-popover', className)}>
+        <div className={cn('pointer-events-none min-w-[196px] rounded-[14px] border border-border-subtle bg-surface-raised px-3.5 py-3 shadow-popover', className)}>
             {title || partial ? (
-                <div className="mb-2 flex items-start justify-between gap-3">
+                <div className="mb-2.5 flex items-start justify-between gap-3">
                     <div>
-                        {title ? <p className="text-meta text-fg-muted">{title}</p> : null}
-                        {subtitle ? <p className="text-meta text-fg-muted">{subtitle}</p> : null}
+                        {/* Dates are data: the mono face, like every small figure. */}
+                        {title ? <p className="num text-[11px] leading-4 font-semibold! text-fg">{title}</p> : null}
+                        {subtitle ? <p className="num text-[11px] leading-4 text-fg-muted">{subtitle}</p> : null}
                     </div>
                     {partial ? <Badge variant="neutral">Partial</Badge> : null}
                 </div>
@@ -49,11 +50,11 @@ export function ChartTooltipCard({ title, subtitle, rows, partial, className, fo
             <div className="flex flex-col gap-1.5">
                 {rows.map((r) => (
                     <div key={r.key} className="flex items-center gap-2 text-body-sm">
-                        <svg aria-hidden width="12" height="2" className="shrink-0 overflow-visible">
-                            <line x1="0" y1="1" x2="12" y2="1" stroke={r.color} strokeWidth="2" strokeDasharray={r.dashed ? '3 2' : undefined} opacity={r.dashed ? 0.6 : 1} />
+                        <svg aria-hidden width="14" height="3" className="shrink-0 overflow-visible">
+                            <line x1="0" y1="1.5" x2="14" y2="1.5" stroke={r.color} strokeWidth={r.dashed ? 2 : 3} strokeLinecap="round" strokeDasharray={r.dashed ? '3 4' : undefined} />
                         </svg>
                         <span className="text-fg-secondary">{r.label}</span>
-                        <span className="ml-auto pl-3 font-semibold text-fg tabular-nums">{r.value}</span>
+                        <span className="num ml-auto pl-3 text-[12.5px] font-semibold! text-fg">{r.value}</span>
                         {r.delta ? <span className="pl-1">{r.delta}</span> : null}
                     </div>
                 ))}

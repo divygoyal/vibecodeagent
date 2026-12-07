@@ -356,7 +356,7 @@ test('a message from the owner is shown as plain text; the confirmation email na
 test('chart specs are cleaned: bad colour, huge arrays, control characters, non-numbers', () => {
     const s = cleanSpec({ g: 'bar', t: 'x'.repeat(500) + '\n', c: 'red', v: Array.from({ length: 100 }, () => 'NaN'), l: ['a\u0000b'], f: [] });
     assert.ok(s);
-    assert.equal(s!.c, '#1f5bd6');
+    assert.equal(s!.c, '#0f1012');
     assert.equal(s!.t.length, 60);
     assert.ok(s!.v.length <= 8 && s!.v.every((n) => n === 0));
     assert.ok(!s!.t.includes('\n') && !s!.l[0].includes('\u0000'));

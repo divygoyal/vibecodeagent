@@ -1,23 +1,15 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Check } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 
 import { Button } from '@/components/ui';
 import { ConnectGoogleButton } from '../site/ConnectGoogleButton';
-import { AnalyticsMark, ChatGptMark, ClaudeMark, SearchConsoleMark } from './BrandMarks';
 
 /** The one sign-up label, everywhere (also ConnectGoogleButton's default and the demo bar's wording). */
 export const PRIMARY_CTA = 'Connect Google — it\'s free';
 export const SECONDARY_CTA = 'Explore the live demo';
-
-const WORKS_WITH = [
-    { label: 'Google Analytics 4', mark: <AnalyticsMark size={16} /> },
-    { label: 'Search Console', mark: <SearchConsoleMark size={16} /> },
-    { label: 'ChatGPT', mark: <ChatGptMark size={16} className="text-fg" /> },
-    { label: 'Claude', mark: <ClaudeMark size={16} /> },
-];
-
-const TRUST = ['Read-only access', 'Nothing to install', 'No card', 'No site limit'];
+/** The second way in: list a site you own on the public leaderboard (it signs in with Google first). */
+export const LIST_CTA = 'Add your site to the leaderboard';
 
 /** Pill-shaped "works with" chip: a product mark and its plain name. */
 export function LogoChip({ mark, label, className }: { mark: ReactNode; label: string; className?: string }) {
@@ -30,47 +22,53 @@ export function LogoChip({ mark, label, className }: { mark: ReactNode; label: s
 }
 
 /**
- * Hero copy block: announcement pill, H1, one line, the two CTAs (Google sign-in, live demo), a trust line
- * and "works with" chips with the real product marks. The product frame follows it (page.tsx).
+ * Hero copy block, left-aligned: a "live" pill that opens the leaderboard, the H1 with a rising marker under the
+ * last two words (the logo's trend line again), one paragraph, and the two ways in: Connect Google (the lime
+ * button) and "Add your site". The working window follows it (HeroDemo, page.tsx).
  */
-export function HeroCopy({ demoHref }: { demoHref: string }) {
+export function HeroCopy() {
     return (
-        <div className="mx-auto max-w-[900px] px-4 pt-12 text-center md:px-6 md:pt-20">
+        <div className="relative mx-auto max-w-[1200px] px-4 pt-10 md:px-6 md:pt-[52px]">
             <Link
-                href="/ai"
-                className="group inline-flex h-8 max-w-full items-center gap-2 rounded-full border border-border-subtle bg-surface py-1 pr-3 pl-1 text-body-sm text-fg-secondary shadow-xs transition-colors duration-120 hover:border-border hover:text-fg"
+                href="/leaderboard"
+                className="group inline-flex h-[34px] max-w-full items-center gap-2.5 rounded-full border border-border-subtle bg-surface py-1 pr-3.5 pl-[5px] text-body-sm font-semibold text-fg-secondary transition-colors duration-120 hover:border-border hover:text-fg"
             >
-                <span className="rounded-full bg-brand-soft px-2 py-0.5 text-meta font-medium text-brand-soft-fg">New</span>
-                <span className="truncate"><span className="sm:hidden">ChatGPT &amp; Claude connector</span><span className="max-sm:hidden">Ask ChatGPT or Claude about your traffic</span></span>
-                <ArrowRight aria-hidden size={14} strokeWidth={1.75} className="shrink-0 transition-transform duration-120 group-hover:translate-x-0.5" />
+                <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-[var(--tc-gray-900)] px-2.5 text-[10.5px] leading-none font-extrabold tracking-[0.14em] text-[var(--tc-lime-300)]">
+                    <span aria-hidden className="size-[7px] rounded-full bg-[var(--tc-lime-300)]" />
+                    LIVE
+                </span>
+                <span className="truncate">A public leaderboard of verified traffic</span>
+                <ArrowRight aria-hidden size={14} strokeWidth={2} className="shrink-0 transition-transform duration-120 group-hover:translate-x-0.5" />
             </Link>
-            <h1 className="mt-5 text-balance text-[2.5rem] leading-[1.05] font-semibold tracking-[-0.035em] text-fg sm:text-display md:text-display-lg">
-                All your sites. One screen. Free.
+            <h1 className="mt-[18px] font-display text-[clamp(2.375rem,5.8vw,5rem)] leading-[0.98] font-semibold tracking-[-0.05em] text-fg">
+                <span className="block">All your sites. One screen.</span>
+                <span className="block">
+                    One switch to{' '}
+                    <span className="relative isolate inline-block font-extrabold">
+                        go public.
+                        <svg aria-hidden viewBox="0 0 300 24" preserveAspectRatio="none" className="absolute bottom-[0.04em] -left-[1%] -z-10 h-[0.46em] w-full overflow-visible dark:opacity-35">
+                            <path d="M3 19 C 45 17, 70 21, 110 14 S 170 15, 205 9 S 265 9, 297 4" fill="none" stroke="var(--tc-accent)" strokeWidth="17" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="max-sm:[stroke-width:11]" />
+                        </svg>
+                    </span>
+                </span>
             </h1>
-            <p className="mx-auto mt-5 max-w-[600px] text-pretty text-lead text-fg-secondary">
-                Connect Google once. Every Analytics and Search Console site you own shows up, with what changed and what to fix next.
-            </p>
-            <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
-                <ConnectGoogleButton size="xl" mark label={PRIMARY_CTA} />
-                <Button asChild variant="secondary" size="xl" trailingIcon={<ArrowRight aria-hidden size={18} strokeWidth={1.75} />}>
-                    <Link href={demoHref}>{SECONDARY_CTA}</Link>
-                </Button>
-            </div>
-            <ul aria-label="The basics" className="mx-auto mt-5 grid w-fit grid-cols-2 gap-x-5 gap-y-1.5 text-left text-body-sm text-fg-muted sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-center sm:gap-x-4">
-                {TRUST.map((t) => (
-                    <li key={t} className="inline-flex items-center gap-1.5">
-                        <Check aria-hidden size={14} strokeWidth={2.5} className="text-brand-text" />
-                        {t === 'Read-only access' ? (
-                            <Link href="/security" className="tap-area underline decoration-border-strong decoration-dotted underline-offset-4 hover:text-fg hover:decoration-solid">{t}</Link>
-                        ) : t}
-                    </li>
-                ))}
-            </ul>
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
-                <span className="w-full text-meta text-fg-muted sm:mr-1 sm:w-auto">Works with</span>
-                <ul aria-label="Works with" className="flex flex-wrap items-center justify-center gap-2">
-                    {WORKS_WITH.map((w) => <LogoChip key={w.label} mark={w.mark} label={w.label} />)}
-                </ul>
+            <div className="mt-6 grid grid-cols-1 items-end gap-x-11 gap-y-6 xl:grid-cols-[minmax(0,1fr)_auto]">
+                <p className="max-w-[62ch] text-pretty text-[17.5px] leading-[1.55] text-fg-secondary">
+                    Connect Google once and every site you own shows up on one screen, and inside Claude or ChatGPT.{' '}
+                    <strong className="font-bold text-fg">Flip one switch to list a site on the public leaderboard, with a dofollow link and a badge.</strong>
+                </p>
+                <div>
+                    <div className="flex flex-col items-stretch gap-2.5 sm:flex-row sm:items-center">
+                        <ConnectGoogleButton size="xl" variant="accent" mark label={PRIMARY_CTA} />
+                        <Button asChild variant="secondary" size="xl" trailingIcon={<ArrowRight aria-hidden size={18} strokeWidth={2} />}>
+                            <Link href="/leaderboard/join">{LIST_CTA}</Link>
+                        </Button>
+                    </div>
+                    <p className="mt-2.5 text-body-sm text-fg-muted">
+                        Works with Google Analytics and Search Console.{' '}
+                        <Link href="/security" className="tap-area underline decoration-border-strong decoration-dotted underline-offset-4 hover:text-fg hover:decoration-solid">Read-only</Link>, nothing to install.
+                    </p>
+                </div>
             </div>
         </div>
     );

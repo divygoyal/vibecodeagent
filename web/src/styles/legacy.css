@@ -133,10 +133,11 @@ body {
 }
 
 /* ========== Focus visible ring (accessibility) ========== */
+/* No border-radius here: the ring follows the element's own corners. Setting one squared every pill and round
+   control the moment it took focus (this rule is unlayered, so it beat `rounded-full`). */
 :focus-visible {
   outline: 2px solid rgba(255, 255, 255, 0.15);
   outline-offset: 2px;
-  border-radius: 4px;
 }
 
 button:focus-visible,

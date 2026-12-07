@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import { ArrowRight } from 'lucide-react';
 
 import { fmtFull } from '@/lib/format';
-import { channelColor, deviceColor } from '@/lib/metrics';
+import { channelColor, deviceFill } from '@/lib/metrics';
 import { fmtShare } from '@/components/charts/style';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { BarList } from '@/components/charts/BarList';
@@ -147,9 +147,10 @@ export function DeviceSplit() {
         <div className="flex flex-col gap-3">
             <div className="flex h-3 w-full gap-[2px] overflow-hidden rounded-full" role="img"
                 aria-label={`Users by device: ${rows.map((r) => `${r.label} ${fmtShare(r.users / total)}`).join(', ')}`}>
+                {/* The brand's three fills (ink, lime, grey), with a hairline so the pale ones hold their edge on white. */}
                 {rows.map((r) => (
-                    <span key={r.key} className="h-full first:rounded-l-full last:rounded-r-full" title={`${r.label}: ${fmtFull(r.users)} users (${fmtShare(r.users / total)})`}
-                        style={{ width: `${(r.users / total) * 100}%`, minWidth: 3, background: deviceColor(r.raw) }} />
+                    <span key={r.key} className="h-full shadow-[inset_0_0_0_1px_rgb(15_16_18/0.07)] first:rounded-l-full last:rounded-r-full" title={`${r.label}: ${fmtFull(r.users)} users (${fmtShare(r.users / total)})`}
+                        style={{ width: `${(r.users / total) * 100}%`, minWidth: 3, background: deviceFill(r.raw) }} />
                 ))}
             </div>
             <ul className="grid grid-cols-3 gap-2">
@@ -157,7 +158,7 @@ export function DeviceSplit() {
                     const body = (
                         <>
                             <span className="flex items-center gap-1.5 text-meta text-fg-muted">
-                                <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: deviceColor(r.raw) }} />
+                                <span aria-hidden className="size-2 shrink-0 rounded-full shadow-[inset_0_0_0_1px_rgb(15_16_18/0.12)]" style={{ background: deviceFill(r.raw) }} />
                                 <DeviceIcon device={r.raw} />
                                 <span className="truncate">{r.label}</span>
                             </span>

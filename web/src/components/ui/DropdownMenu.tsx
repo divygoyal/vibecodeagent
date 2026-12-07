@@ -4,7 +4,7 @@ import { forwardRef, type ComponentPropsWithoutRef, type ReactNode } from 'react
 import { Check, ChevronRight, type LucideIcon } from 'lucide-react';
 import { DropdownMenu as D } from 'radix-ui';
 
-import { cn } from '@/lib/cn';
+import { cnOver } from '@/lib/cn';
 
 /**
  * Styled Radix dropdown menu (DESIGN 3.22). Keyboard: arrows, Home/End,
@@ -23,9 +23,9 @@ export const DropdownMenuGroup = D.Group;
 export const DropdownMenuSub = D.Sub;
 export const DropdownMenuRadioGroup = D.RadioGroup;
 
-const panel = 'tc-ui z-75 min-w-[200px] overflow-hidden rounded-popover border border-border-subtle bg-surface-raised p-1 text-body text-fg shadow-popover animate-pop-in';
+const panel = 'tc-ui z-75 min-w-[208px] overflow-hidden rounded-[16px] border border-border-subtle bg-surface-raised p-1.5 text-body text-fg shadow-popover animate-pop-in';
 const itemBase =
-    'relative flex h-8 pointer-coarse:h-11 cursor-default select-none items-center gap-2 rounded-md px-2 outline-none data-[highlighted]:bg-subtle data-[highlighted]:text-fg data-[disabled]:pointer-events-none data-[disabled]:text-fg-faint';
+    'relative flex h-[34px] pointer-coarse:h-11 cursor-default select-none items-center gap-2.5 rounded-[10px] px-2.5 font-medium outline-none data-[highlighted]:bg-subtle data-[highlighted]:text-fg data-[disabled]:pointer-events-none data-[disabled]:text-fg-faint';
 
 export const DropdownMenuContent = forwardRef<HTMLDivElement, ComponentPropsWithoutRef<typeof D.Content>>(function DropdownMenuContent(
     { className, sideOffset = 6, collisionPadding = 8, ...rest },
@@ -33,7 +33,7 @@ export const DropdownMenuContent = forwardRef<HTMLDivElement, ComponentPropsWith
 ) {
     return (
         <D.Portal>
-            <D.Content ref={ref} sideOffset={sideOffset} collisionPadding={collisionPadding} className={cn(panel, className)} {...rest} />
+            <D.Content ref={ref} sideOffset={sideOffset} collisionPadding={collisionPadding} className={cnOver([panel], className)} {...rest} />
         </D.Portal>
     );
 });
@@ -50,10 +50,10 @@ export const DropdownMenuItem = forwardRef<HTMLDivElement, DropdownMenuItemProps
     ref,
 ) {
     return (
-        <D.Item ref={ref} className={cn(itemBase, destructive && 'text-down data-[highlighted]:text-down', className)} {...rest}>
+        <D.Item ref={ref} className={cnOver([itemBase, destructive && 'text-down data-[highlighted]:text-down'], className)} {...rest}>
             {Icon ? <Icon aria-hidden size={16} strokeWidth={1.75} className={destructive ? 'text-down' : 'text-fg-muted'} /> : null}
             <span className="min-w-0 flex-1 truncate">{children}</span>
-            {shortcut ? <kbd className="ml-auto font-sans text-meta text-fg-muted">{shortcut}</kbd> : null}
+            {shortcut ? <kbd className="ml-auto font-mono text-[11px] text-fg-muted">{shortcut}</kbd> : null}
         </D.Item>
     );
 });
@@ -61,7 +61,7 @@ export const DropdownMenuItem = forwardRef<HTMLDivElement, DropdownMenuItemProps
 export const DropdownMenuCheckboxItem = forwardRef<HTMLDivElement, ComponentPropsWithoutRef<typeof D.CheckboxItem> & { icon?: LucideIcon }>(
     function DropdownMenuCheckboxItem({ icon: Icon, className, children, ...rest }, ref) {
         return (
-            <D.CheckboxItem ref={ref} className={cn(itemBase, 'pr-8', className)} {...rest}>
+            <D.CheckboxItem ref={ref} className={cnOver([itemBase, 'pr-8'], className)} {...rest}>
                 {Icon ? <Icon aria-hidden size={16} strokeWidth={1.75} className="text-fg-muted" /> : null}
                 <span className="min-w-0 flex-1 truncate">{children}</span>
                 <D.ItemIndicator className="absolute right-2 inline-flex">
@@ -75,7 +75,7 @@ export const DropdownMenuCheckboxItem = forwardRef<HTMLDivElement, ComponentProp
 export const DropdownMenuRadioItem = forwardRef<HTMLDivElement, ComponentPropsWithoutRef<typeof D.RadioItem> & { icon?: LucideIcon }>(
     function DropdownMenuRadioItem({ icon: Icon, className, children, ...rest }, ref) {
         return (
-            <D.RadioItem ref={ref} className={cn(itemBase, 'pr-8', className)} {...rest}>
+            <D.RadioItem ref={ref} className={cnOver([itemBase, 'pr-8'], className)} {...rest}>
                 {Icon ? <Icon aria-hidden size={16} strokeWidth={1.75} className="text-fg-muted" /> : null}
                 <span className="min-w-0 flex-1 truncate">{children}</span>
                 <D.ItemIndicator className="absolute right-2 inline-flex">
@@ -87,16 +87,16 @@ export const DropdownMenuRadioItem = forwardRef<HTMLDivElement, ComponentPropsWi
 );
 
 export function DropdownMenuLabel({ className, ...rest }: ComponentPropsWithoutRef<typeof D.Label>) {
-    return <D.Label className={cn('px-2 pt-2 pb-1 text-caption tracking-[0.04em] text-fg-muted uppercase', className)} {...rest} />;
+    return <D.Label className={cnOver(['eyebrow px-2.5 pt-2 pb-1.5 text-fg-muted'], className)} {...rest} />;
 }
 
 export function DropdownMenuSeparator({ className, ...rest }: ComponentPropsWithoutRef<typeof D.Separator>) {
-    return <D.Separator className={cn('-mx-1 my-1 h-px bg-border-subtle', className)} {...rest} />;
+    return <D.Separator className={cnOver(['-mx-1.5 my-1.5 h-px bg-border-subtle'], className)} {...rest} />;
 }
 
 export function DropdownMenuSubTrigger({ icon: Icon, className, children, ...rest }: ComponentPropsWithoutRef<typeof D.SubTrigger> & { icon?: LucideIcon; children: ReactNode }) {
     return (
-        <D.SubTrigger className={cn(itemBase, 'data-[state=open]:bg-subtle', className)} {...rest}>
+        <D.SubTrigger className={cnOver([itemBase, 'data-[state=open]:bg-subtle'], className)} {...rest}>
             {Icon ? <Icon aria-hidden size={16} strokeWidth={1.75} className="text-fg-muted" /> : null}
             <span className="min-w-0 flex-1 truncate">{children}</span>
             <ChevronRight aria-hidden size={14} className="ml-auto text-fg-muted" />
@@ -107,7 +107,7 @@ export function DropdownMenuSubTrigger({ icon: Icon, className, children, ...res
 export function DropdownMenuSubContent({ className, ...rest }: ComponentPropsWithoutRef<typeof D.SubContent>) {
     return (
         <D.Portal>
-            <D.SubContent sideOffset={6} collisionPadding={8} className={cn(panel, className)} {...rest} />
+            <D.SubContent sideOffset={6} collisionPadding={8} className={cnOver([panel], className)} {...rest} />
         </D.Portal>
     );
 }

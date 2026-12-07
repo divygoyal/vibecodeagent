@@ -24,10 +24,11 @@ export function SetupTabs({ url, initial = 'claude', variant = 'pills', urlShown
                 items={SETUP_CLIENTS.map((c) => ({ value: c.id, label: c.name }))}
             />
             <div role="tabpanel" id={`setup-${client.id}`} className="pt-4">
-                <ol className="space-y-2.5">
+                <ol className="space-y-3">
                     {client.steps.map((step, i) => (
                         <li key={i} className="flex gap-3">
-                            <span className="mt-px flex size-5 shrink-0 items-center justify-center rounded-full bg-subtle text-caption font-semibold text-fg-secondary tabular-nums">{i + 1}</span>
+                            {/* The app's step mark: an ink disc with the number in lime mono (as in Ask's answers and the fixes). */}
+                            <span className="num flex size-[22px] shrink-0 items-center justify-center rounded-full bg-ink text-[11px] font-semibold text-[var(--tc-lime-300)]">{i + 1}</span>
                             <span className="text-body text-fg">{step}</span>
                         </li>
                     ))}

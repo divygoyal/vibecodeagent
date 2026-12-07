@@ -5,12 +5,12 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { fmtValuePair, type MetricFormat } from '@/lib/format';
 import { METRICS, type MetricKey } from '@/lib/metrics';
-import { Sparkline } from '@/components/charts/Sparkline';
+import { TileSpark } from '@/components/charts/TileSpark';
 import { MetricDelta } from '@/components/ui/MetricDelta';
 import { Skeleton } from '@/components/ui/Skeleton';
 
 export interface TileSpec {
-    /** Colour family, sparkline colour and (unless overridden) label/format/polarity. */
+    /** Which metric the tile shows: its tone and (unless overridden) label, format and polarity. */
     metric: MetricKey;
     label?: string;
     format?: MetricFormat;
@@ -24,6 +24,7 @@ export interface MetricTileProps extends TileSpec {
     value: number | null | undefined;
     previous?: number | null;
     spark?: (number | null)[];
+    /** Kept for callers that pass the dates of `spark`; the tile's line has no hover. */
     sparkDates?: string[];
     loading?: boolean;
     /** Makes the tile a toggle that selects the chart metric. */
@@ -34,56 +35,65 @@ export interface MetricTileProps extends TileSpec {
     className?: string;
 }
 
+type Tone = 'accent' | 'ink' | 'plain';
+
+/** Fill and colour scope per tone (styles/tokens.css, tile scopes). */
+const TONE: Record<Tone, string> = {
+    accent: 'tc-on-accent border-transparent bg-accent',
+    ink: 'tc-on-ink border-transparent bg-ink',
+    plain: 'border-border-subtle bg-surface shadow-card',
+};
+
 /**
- * KPI tile with delta and a 40px sparkline (DESIGN 3.5). With onSelect it is a
- * toggle button for the chart below it; the selected tile gets a 2px bar in
- * its metric colour.
+ * KPI tile in the home page's tile language: a small capital label, a big number, the change against the previous
+ * period, and the trend along the bottom edge. Clicks is the lime tile and Users the black one, the two lead
+ * metrics, everywhere in the app; a relabelled tile ("New users", "Indexed") only borrows a metric's format and
+ * stays white. With onSelect it is a toggle button for the chart it controls; the selected tile gets a ring.
  */
 export function MetricTile({
-    metric, label, format, better, currency, cents, value, previous, spark, sparkDates, loading, selected, onSelect, comparisonLabel, footer, className,
+    metric, label, format, better, currency, cents, value, previous, spark, loading, selected, onSelect, comparisonLabel, footer, className,
 }: MetricTileProps) {
     const m = METRICS[metric];
     const fmt = format ?? m.format;
     const name = label ?? m.label;
     const pair = fmtValuePair(fmt, value, typeof previous === 'number' ? previous : null, { compact: true, tile: true, currency, cents });
+    const hasSpark = Boolean(spark && spark.length > 1);
     const body = (
         <>
-            <span className="flex items-center gap-2">
-                <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: m.color }} />
-                <span className="truncate text-body-sm font-medium text-fg-secondary">{name}</span>
-            </span>
+            <span className="eyebrow block max-w-full truncate text-fg-muted" title={name}>{name}</span>
             {loading ? (
                 <>
-                    <Skeleton className="mt-2 h-7 w-20" />
-                    <Skeleton className="mt-2 h-8 w-full" />
+                    <Skeleton className="mt-2.5 h-7 w-24" delay={0} />
+                    <Skeleton className="mt-2 h-3.5 w-14" delay={0} />
                 </>
             ) : (
                 <>
-                    <span className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                        <span className="text-stat text-fg">{pair.value}</span>
-                        {previous !== undefined ? (
-                            <MetricDelta
-                                current={value}
-                                previous={previous}
-                                format={fmt}
-                                decimals={pair.deltaDecimals}
-                                better={better ?? m.better}
-                                comparisonLabel={comparisonLabel ? `versus ${comparisonLabel}` : undefined}
-                            />
-                        ) : null}
-                    </span>
-                    {spark && spark.length > 1 ? (
-                        <span className="mt-2 block">
-                            <Sparkline series={[{ metric, values: spark, label: name }]} dates={sparkDates} height={36} interactive={false} />
-                        </span>
+                    <span className="mt-2 block text-stat-md text-fg tabular-nums">{pair.value}</span>
+                    {previous !== undefined ? (
+                        <MetricDelta
+                            current={value}
+                            previous={previous}
+                            format={fmt}
+                            decimals={pair.deltaDecimals}
+                            better={better ?? m.better}
+                            comparisonLabel={comparisonLabel ? `versus ${comparisonLabel}` : undefined}
+                            className="mt-1 gap-1 text-[12px] leading-tight font-bold"
+                        />
                     ) : null}
+                    {hasSpark ? <TileSpark values={spark as (number | null)[]} invert={fmt === 'position'} /> : null}
                     {footer}
                 </>
             )}
         </>
     );
-    const base = 'relative flex min-w-0 flex-col rounded-card border border-border-subtle p-3.5 text-left';
-    if (!onSelect) return <div className={cn(base, 'bg-surface', className)}>{body}</div>;
+    const tone: Tone = label ? 'plain' : metric === 'clicks' ? 'accent' : metric === 'users' ? 'ink' : 'plain';
+    const base = cn(
+        'relative flex min-w-0 flex-col items-start overflow-hidden rounded-[22px] border px-4 pt-4 text-left',
+        // Room for the trend line along the bottom edge (it sits under the delta, never across it).
+        spark ? 'min-h-[128px] pb-10' : 'pb-4',
+        TONE[tone],
+    );
+    if (!onSelect) return <div className={cn(base, className)}>{body}</div>;
     return (
         <button
             type="button"
@@ -91,12 +101,13 @@ export function MetricTile({
             onClick={onSelect}
             className={cn(
                 base,
-                'overflow-hidden transition-colors duration-120 ease-standard focus-visible:-outline-offset-2',
-                selected ? 'bg-surface shadow-card' : 'bg-surface-sunken hover:bg-surface',
+                'transition-[box-shadow,border-color,transform] duration-120 ease-standard hover:-translate-y-px motion-reduce:hover:translate-y-0',
+                // The ring is the page's own ink (or lime on dark), not the tile's text colour.
+                'outline-offset-2 aria-pressed:outline-2 aria-pressed:outline-[var(--tc-brand)]',
+                tone === 'plain' && !selected && 'hover:border-border',
                 className,
             )}
         >
-            {selected ? <span aria-hidden className="absolute inset-x-0 top-0 h-0.5" style={{ background: m.color }} /> : null}
             {body}
         </button>
     );

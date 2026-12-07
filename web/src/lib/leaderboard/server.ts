@@ -33,13 +33,41 @@ const EMPTY_BOARD = (q: BoardQuery): BoardResponse => ({
     page: q.page ?? 1, pageSize: q.page_size ?? 25, categories: [], sponsored: [], open_slot_total: 0, updated_at: null,
 });
 
+/**
+ * Preview source for a development machine: the public board of another TrafficClaw server, by its origin
+ * (LB_PREVIEW_ORIGIN, for example https://trafficclaw.com). A local database has no listings, so without it every
+ * page that shows the real board is empty on a laptop. It is read only when this server's own board has no rows,
+ * with a plain public GET (no key, no cookie). Leave it unset in production.
+ */
+const PREVIEW_ORIGIN = (process.env.LB_PREVIEW_ORIGIN || '').trim().replace(/\/+$/, '');
+
+export async function previewBoard(q: BoardQuery): Promise<BoardResponse | null> {
+    if (!/^https?:\/\//.test(PREVIEW_ORIGIN)) return null;
+    const qs = new URLSearchParams({ tab: q.tab, range: q.range, page: String(q.page ?? 1), page_size: String(q.page_size ?? 25) });
+    if (q.category) qs.set('category', q.category);
+    if (q.country) qs.set('country', q.country);
+    if (q.q) qs.set('q', q.q.slice(0, 80));
+    if (q.open_to) qs.set('open_to', q.open_to);
+    try {
+        const res = await fetch(`${PREVIEW_ORIGIN}/api/leaderboard?${qs}`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8_000), next: { revalidate: 300 } });
+        if (!res.ok) return null;
+        const data = (await res.json()) as BoardResponse;
+        return Array.isArray(data?.rows) ? { ...data, preview_origin: PREVIEW_ORIGIN } : null;
+    } catch {
+        return null;
+    }
+}
+
 export async function getBoard(q: BoardQuery): Promise<BoardResponse> {
     const res = await lbAdmin<BoardResponse>('/api/lb/board', {
         query: { tab: q.tab, range: q.range, category: q.category, country: q.country, q: q.q?.slice(0, 80), open_to: q.open_to, page: q.page ?? 1, page_size: q.page_size ?? 25 },
         revalidate: 60,
         timeoutMs: 8_000,
     });
-    return res.ok && res.data ? res.data : EMPTY_BOARD(q);
+    const own = res.ok && res.data ? res.data : null;
+    if (own && own.rows.length > 0) return own;
+    // An empty or unreachable board: the preview source if one is set (a development machine), else what we have.
+    return (await previewBoard(q)) ?? own ?? EMPTY_BOARD(q);
 }
 
 export async function getProfile(idOrSlug: string, range: RangeKey): Promise<ProfilePayload | null> {

@@ -71,43 +71,43 @@ interface GlobePalette {
 const LIGHT_PALETTE: GlobePalette = {
     dark: false,
     style: 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
-    sky: '#f6f7f9',
-    land: '#dde1e7',
+    sky: '#f2f3ef',
+    land: '#d8dbd3',
     water: '#ffffff',
-    border: '#c6ccd5',
-    line: '#e7eaee',
-    label: '#636b78',
-    labelMinor: '#8a919c',
+    border: '#c3c7bd',
+    line: '#e6e8e2',
+    label: '#5c6168',
+    labelMinor: '#8b9096',
     halo: 'rgba(255,255,255,0.85)',
     markerRing: 'rgba(255,255,255,0.95)',
-    markerShadow: '0 2px 8px rgba(16,19,26,0.18)',
+    markerShadow: '0 2px 8px rgba(15,16,18,0.18)',
     popupBg: '#ffffff',
-    popupFg: '#171a20',
-    popupText: '#4b5361',
-    popupMuted: '#636b78',
-    popupBorder: '#e7eaee',
-    popupDivider: '#eff1f4',
-    popupShadow: '0 4px 8px -2px rgba(16,19,26,0.06), 0 12px 32px -8px rgba(16,19,26,0.16)',
-    closeHoverBg: '#eff1f4',
+    popupFg: '#0f1012',
+    popupText: '#4a4f56',
+    popupMuted: '#5c6168',
+    popupBorder: '#e6e8e2',
+    popupDivider: '#eceee8',
+    popupShadow: '0 4px 8px -2px rgba(15,16,18,0.06), 0 12px 32px -8px rgba(15,16,18,0.16)',
+    closeHoverBg: '#eceee8',
 };
 
 const DARK_PALETTE: GlobePalette = {
     dark: true,
     style: 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
-    sky: '#0e1014',
+    sky: '#0a0b0d',
     land: '#292929',
     water: '#1e1e1f',
     border: '#3d3d42',
     line: '#333336',
-    label: '#8a919c',
-    labelMinor: '#636b78',
+    label: '#8b9096',
+    labelMinor: '#5c6168',
     halo: 'rgba(0,0,0,0.6)',
     markerRing: 'rgba(255,255,255,0.25)',
     markerShadow: '0 4px 16px rgba(0,0,0,0.5)',
-    popupBg: '#15171c',
-    popupFg: '#eef0f3',
-    popupText: '#c6ccd5',
-    popupMuted: '#8a919c',
+    popupBg: '#131417',
+    popupFg: '#f2f3ef',
+    popupText: '#c3c7bd',
+    popupMuted: '#8b9096',
     popupBorder: 'rgba(255,255,255,0.08)',
     popupDivider: 'rgba(255,255,255,0.06)',
     popupShadow: '0 24px 64px -12px rgba(0,0,0,0.7)',
@@ -591,7 +591,7 @@ const RealtimeMapboxInner = memo(forwardRef<RealtimeMapboxHandle, RealtimeMapbox
             const p = palette;
 
             const popupHTML = `
-                <div style="background:${p.popupBg};border-radius:12px;min-width:260px;max-width:300px;font-family:var(--font-geist-sans),system-ui,-apple-system,sans-serif;color:${p.popupFg};border:1px solid ${p.popupBorder};box-shadow:${p.popupShadow};overflow:hidden;">
+                <div style="background:${p.popupBg};border-radius:12px;min-width:260px;max-width:300px;font-family:var(--font-jakarta),system-ui,-apple-system,sans-serif;color:${p.popupFg};border:1px solid ${p.popupBorder};box-shadow:${p.popupShadow};overflow:hidden;">
                     <div style="padding:14px 16px 10px;display:flex;align-items:center;gap:12px;">
                         <div style="position:relative;flex-shrink:0;">
                             <div style="width:44px;height:44px;border-radius:50%;background:${v.avatarColor};overflow:hidden;">
@@ -609,7 +609,7 @@ const RealtimeMapboxInner = memo(forwardRef<RealtimeMapboxHandle, RealtimeMapbox
                     <div style="padding:8px 16px;">
                         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:5px 0;">
                             <span style="font-size:12px;color:${p.popupMuted};">Current page</span>
-                            <span style="font-size:12px;font-weight:500;color:${p.popupText};font-family:var(--font-geist-mono),ui-monospace,monospace;">${pageLabel.length > 24 ? pageLabel.slice(0, 24) + '…' : pageLabel}</span>
+                            <span style="font-size:12px;font-weight:500;color:${p.popupText};font-family:var(--font-jetbrains),ui-monospace,monospace;">${pageLabel.length > 24 ? pageLabel.slice(0, 24) + '…' : pageLabel}</span>
                         </div>
                     </div>
                     <div style="height:1px;background:${p.popupDivider};margin:0 16px;"></div>

@@ -1,4 +1,4 @@
-// Round 2 home page: social-proof thresholds and the "What to fix next" preview.
+// The home page: social-proof thresholds, the demo's rules and links, and the real leaderboard rows it shows.
 // Run: cd web && node --test tests/
 import './_register-alias.mjs';
 import assert from 'node:assert/strict';
@@ -79,13 +79,35 @@ test('demo deep links follow the /demo?to=<path> contract and stay readable', ()
     assert.equal(new URL(href, 'https://t.example').searchParams.get('to'), '/dashboard/s/x/traffic?tab=realtime&r=1');
 });
 
-test('the home page theme: saved dark wins, saved light wins, otherwise the OS setting', () => {
+test('the home page theme: light by default, dark only by the visitor\'s own choice', () => {
     assert.equal(resolveHomeTheme('dark', false), 'dark');
     assert.equal(resolveHomeTheme('light', true), 'light');
-    assert.equal(resolveHomeTheme(null, true), 'dark');
+    // Nothing chosen: light, even on a device set to dark.
+    assert.equal(resolveHomeTheme(null, true), 'light');
     assert.equal(resolveHomeTheme(null, false), 'light');
+    // "System" is a choice: then the device decides.
     assert.equal(resolveHomeTheme('system', true), 'dark');
+    assert.equal(resolveHomeTheme('system', false), 'light');
     assert.equal(resolveHomeTheme('bogus', true), 'light');
+});
+
+test('the inline home theme script follows the same rule as resolveHomeTheme', async () => {
+    const { HOME_THEME_SCRIPT } = await import('../src/components/marketing/home/homeTheme.ts');
+    const run = (saved, prefersDark) => {
+        const attrs = {};
+        const root = { setAttribute: (k, v) => { attrs[k] = v; }, style: {} };
+        const sandbox = {
+            localStorage: { getItem: () => saved },
+            window: { matchMedia: () => ({ matches: prefersDark }) },
+            document: { documentElement: root, querySelector: () => null },
+        };
+        sandbox.window.localStorage = sandbox.localStorage;
+        new Function('localStorage', 'window', 'document', HOME_THEME_SCRIPT)(sandbox.localStorage, sandbox.window, sandbox.document);
+        return attrs['data-theme'];
+    };
+    for (const saved of [null, 'light', 'dark', 'system', 'bogus']) {
+        for (const dark of [true, false]) assert.equal(run(saved, dark), resolveHomeTheme(saved, dark), `${saved} / OS dark ${dark}`);
+    }
 });
 
 test('home data: every range, a story with real numbers, tour links into the demo on catalogue hosts', () => {
@@ -121,29 +143,86 @@ test('the home leaderboard never shows test-domain rows on a real server', async
     assert.deepEqual(boardRowsFor([{ host: 'real.com' }], true).sample, false);
 });
 
-test('home "Top sites right now" is the board\'s own rows: ranks, privacy ranges and order as /leaderboard', async () => {
-    const { boardPreviewRows } = await import('../src/components/marketing/home/proof.ts');
-    // The shape of /api/lb/board (tab=top, range=28d): the admin API has applied each owner's privacy already.
-    const board = { rows: [
-        { id: 9, rank: 1, slug: 'pixelforge', name: 'PixelForge Games', website_url: 'https://pixelforge.example', category: 'Games', visitors: { mode: 'exact', value: 109_400, delta_pct: 4.2 }, verification: { level: 'owner', ranked: true } },
-        { id: 10, rank: 2, slug: 'bytebrief', name: 'ByteBrief Newsletter', website_url: 'https://bytebrief.example', category: 'Newsletter', visitors: { mode: 'range', label: '50K–100K', delta_pct: null }, verification: { level: 'owner', ranked: true } },
-        { id: 2, rank: 3, slug: 'health', name: 'Health Insights', website_url: 'https://www.healthinsights.example', category: 'Blog', visitors: { mode: 'range', label: '10K–50K', delta_pct: 2.5 }, verification: { level: 'owner', ranked: true } },
-        { id: 1, rank: 4, slug: 'acme', name: 'Acme Analytics', website_url: 'acmeanalytics.example', visitors: { mode: 'exact', value: 46_800, delta_pct: 8.2 } },
-        { id: 5, rank: 5, slug: 'x', name: 'X', website_url: null, visitors: null },
-        { id: 6, rank: 6, slug: 'y', name: 'Y', website_url: null, visitors: null },
-    ] };
-    const rows = boardPreviewRows(board);
-    assert.deepEqual(rows.map((r) => [r.rank, r.name, r.visitors]), [
-        [1, 'PixelForge Games', '109K'], [2, 'ByteBrief Newsletter', '50K–100K'], [3, 'Health Insights', '10K–50K'],
-        [4, 'Acme Analytics', '46.8K'], [5, 'X', null],
+// The shape of /api/lb/board (tab=top, range=28d): the admin API has applied each owner's privacy already.
+const HOME_BOARD = { range: '28d', total: 6, updated_at: '2026-12-06T03:00:00Z', rows: [
+    { id: 9, rank: 1, slug: 'pixelforge', name: 'PixelForge Games', website_url: 'https://pixelforge.example', category: 'Games', visitors: { mode: 'exact', value: 109_400, delta_pct: 4.2 }, verification: { level: 'owner', label: 'Verified owner (Search Console)', ranked: true }, spark: { metric: 'visitors', mode: 'exact', values: [3, null, 5, 8, 13] }, is_new: true },
+    { id: 10, rank: 2, slug: 'bytebrief', name: 'ByteBrief Newsletter', website_url: 'https://bytebrief.example', category: 'Newsletter', visitors: { mode: 'range', label: '50K–100K', delta_pct: null }, verification: { level: 'owner', label: 'Verified owner (Search Console)', ranked: true }, spark: { metric: 'visitors', mode: 'range', values: [10, 20] } },
+    { id: 2, rank: 3, slug: 'health', name: 'Health Insights', website_url: 'https://www.healthinsights.example', category: 'Other', visitors: { mode: 'range', label: '10K–50K', delta_pct: 2.5 }, verification: { level: 'ga4', label: 'GA4 connected', ranked: true } },
+    { id: 1, rank: 4, slug: 'acme', name: 'Acme Analytics', website_url: 'acmeanalytics.example', visitors: { mode: 'exact', value: 46_800, delta_pct: 8.2 } },
+    { id: 5, rank: 5, slug: 'x', name: 'X', website_url: null, visitors: null, verification: { level: 'ga4', label: 'GA4 connected', ranked: true } },
+    { id: 6, rank: 6, slug: null, name: 'Y', website_url: null, visitors: null },
+] };
+
+test('the home window\'s leaderboard is the board\'s own rows: ranks, privacy ranges and order as /leaderboard', async () => {
+    const { heroBoard } = await import('../src/components/marketing/home/proof.ts');
+    const hero = heroBoard(HOME_BOARD, true);
+    assert.deepEqual(hero.rows.map((r) => [r.rank, r.name, r.visitors, r.value]), [
+        [1, 'PixelForge Games', '109K', 109_400], [2, 'ByteBrief Newsletter', '50K–100K', null], [3, 'Health Insights', '10K–50K', null],
+        [4, 'Acme Analytics', '46.8K', 46_800], [5, 'X', null, null], [6, 'Y', null, null],
     ]);
-    assert.equal(rows[2].host, 'healthinsights.example');
-    assert.equal(rows[0].href, '/leaderboard/pixelforge');
-    // An owner who shows a range never gets an exact number on the home page.
-    for (const r of rows) {
-        const v = board.rows.find((b) => b.name === r.name).visitors;
-        if (v?.mode === 'range') assert.equal(r.visitors, v.label);
+    assert.equal(hero.total, 6);
+    assert.equal(hero.updatedAt, '2026-12-06T03:00:00Z');
+    assert.equal(hero.sample, true, 'a test server says its rows are seed data');
+    assert.equal(hero.rows[2].host, 'healthinsights.example');
+    assert.equal(hero.rows[0].href, '/leaderboard/pixelforge');
+    assert.equal(hero.rows[5].href, '/leaderboard/6', 'no slug: the id');
+    assert.deepEqual(hero.rows.map((r) => r.level), ['owner', 'owner', 'ga4', 'none', 'ga4', 'none']);
+    assert.deepEqual(hero.rows.map((r) => r.category), ['Games', 'Newsletter', null, null, null, null], '"Other" is not shown as a category');
+    assert.deepEqual(hero.rows[0].spark, [3, 5, 8, 13], 'gaps in the trend are left out');
+    assert.equal(hero.rows[1].spark, null, 'two points are not a trend');
+    assert.equal(hero.rows[0].isNew, true);
+    // An owner who shows a range never gets an exact number (and so no bar sized by it) on the home page.
+    for (const r of hero.rows) {
+        const v = HOME_BOARD.rows.find((b) => b.name === r.name).visitors;
+        if (v?.mode === 'range') assert.deepEqual([r.visitors, r.value], [v.label, null]);
     }
-    assert.deepEqual(boardPreviewRows(null), []);
-    assert.deepEqual(boardPreviewRows({ entries: [{ startup_name: 'old' }] }), [], 'no legacy shape with invented numbers');
+    // A cut list keeps the board's count.
+    assert.deepEqual([heroBoard(HOME_BOARD, true, 3).rows.length, heroBoard(HOME_BOARD, true, 3).total], [3, 6]);
+    // A real server never shows a row on a reserved test domain, and does not count it.
+    const real = heroBoard(HOME_BOARD, false);
+    assert.deepEqual(real.rows.map((r) => r.name), ['X', 'Y']);
+    assert.deepEqual([real.total, real.sample], [2, false]);
+    // Rows read from another server's public board (a development machine) link to that server.
+    assert.equal(heroBoard({ ...HOME_BOARD, preview_origin: 'https://trafficclaw.com' }, true).rows[0].href, 'https://trafficclaw.com/leaderboard/pixelforge');
+    // Nothing invented when there is no board.
+    for (const empty of [null, {}, { entries: [{ startup_name: 'old' }] }]) assert.deepEqual(heroBoard(empty, false), { rows: [], total: 0, updatedAt: null, sample: false });
+});
+
+test('the "go public" example is the board\'s first listing, and its badge draws only the public row', async () => {
+    const { topListing } = await import('../src/components/marketing/home/proof.ts');
+    const { badgeSvg } = await import('../src/lib/leaderboard/badgeSvg.ts');
+    const top = topListing(HOME_BOARD, true);
+    assert.equal(top.row.name, 'PixelForge Games');
+    assert.deepEqual([top.total, top.sample], [6, true]);
+    assert.deepEqual(
+        { id: top.badge.id, slug: top.badge.slug, name: top.badge.name, range: top.badge.range, visitors: top.badge.visitors, rank_overall: top.badge.rank_overall, rank_category: top.badge.rank_category, live_enabled: top.badge.live_enabled },
+        { id: 9, slug: 'pixelforge', name: 'PixelForge Games', range: '28d', visitors: { mode: 'exact', value: 109_400, delta_pct: 4.2 }, rank_overall: 1, rank_category: null, live_enabled: false },
+    );
+    const svg = badgeSvg({ data: top.badge, variant: 'stats', theme: 'light' });
+    assert.match(svg, /PixelForge Games/);
+    assert.match(svg, /Verified owner \(Search Console\)/);
+    // On a real server the example is the first real listing, with what its owner shares (here: no number).
+    const real = topListing(HOME_BOARD, false);
+    assert.deepEqual([real.row.name, real.badge.visitors, real.sample, real.total], ['X', null, false, 2]);
+    // The range is the one field the badge writes as it is: only a known one gets through.
+    assert.equal(topListing({ ...HOME_BOARD, range: '<svg onload=alert(1)>' }, true).badge.range, '28d');
+    assert.equal(topListing({ ...HOME_BOARD, range: '3m' }, true).badge.range, '3m');
+    // No listing, or a row without its verification: no example (the page then shows a labelled sample).
+    assert.equal(topListing(null, false), null);
+    assert.equal(topListing({ rows: [] }, false), null);
+    assert.equal(topListing({ rows: [HOME_BOARD.rows[5]] }, false), null);
+});
+
+test('every tool the home page shows in a conversation is one of the connector\'s tools', async () => {
+    const { DEMO_ANSWERS, DEMO_MY_SITES } = await import('../src/components/marketing/home/heroDemoData.ts');
+    const { TOOL_SUMMARIES } = await import('../src/components/connect-ai/toolSummaries.ts');
+    const names = new Set(TOOL_SUMMARIES.map((t) => t.name));
+    for (const [key, answer] of Object.entries(DEMO_ANSWERS)) {
+        assert.ok(names.has(answer.tool), `${key}: ${answer.tool}`);
+        assert.ok(answer.question.length > 0 && answer.rows.length > 0 && answer.text.some((part) => part.strong));
+    }
+    // The "right now" answer adds up to the sample sites' own starting figures.
+    const online = DEMO_MY_SITES.reduce((n, s) => n + s.online, 0);
+    assert.equal(DEMO_ANSWERS.live.text[0].t, `${online} people`);
+    assert.equal(DEMO_ANSWERS.live.rows.reduce((n, r) => n + Number(r.value), 0), online);
 });

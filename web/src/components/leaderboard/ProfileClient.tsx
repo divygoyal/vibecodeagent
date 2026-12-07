@@ -13,7 +13,6 @@ import { Card, CardHeader } from '@/components/ui/Card';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/DropdownMenu';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { toast } from '@/components/ui/Toaster';
-import { ChartCard } from '@/components/charts/ChartCard';
 import { Sparkline } from '@/components/charts/Sparkline';
 import { TimeSeriesChart } from '@/components/charts/TimeSeriesChart';
 import { billingPeriodSuffix, formatCents } from '@/lib/adSlots';
@@ -120,37 +119,76 @@ function ShapeChart({ series, metric, height }: { series: PublicSeries; metric: 
     );
 }
 
-export function ProfileCharts({ series, range, name }: { series: NonNullable<ProfilePayload['series']>; range: RangeKey; name: string }) {
-    const visitors = series.visitors;
-    const clicks = series.clicks;
-    if (!visitors && !clicks) return null;
-    const label = RANGE_NAMES[range];
-    const block = (s: PublicSeries, metric: 'users' | 'clicks', title: string, key: string, partial: boolean) => (
-        <ChartCard
-            key={key}
-            title={title}
-            subtitle={`${name}, ${label}`}
-            height="compact"
-            footer={metric === 'clicks' ? 'Search Console data is delayed about 2 days' : undefined}
-        >
-            {s.mode === 'range' ? (
-                <ShapeChart series={s} metric={metric} height={180} />
-            ) : (
-                <TimeSeriesChart
-                    data={seriesRows(s, key)}
-                    series={[{ metric, key, label: title }]}
-                    height={220}
-                    partialFrom={partial && s.points.length > 3 ? s.points.length - 1 : undefined}
-                    ariaLabel={`${title} per day, ${fmtDay(s.points[0]?.d)} to ${fmtDay(s.points[s.points.length - 1]?.d)}`}
-                />
-            )}
-        </ChartCard>
-    );
+type TrendMetric = 'users' | 'clicks';
+const TREND_TITLE: Record<TrendMetric, string> = { users: 'Visitors', clicks: 'Search clicks' };
+
+/** "9%", "13.9%", "174%": a change as the page writes it in a sentence. */
+function pctWord(pct: number): string {
+    const a = Math.abs(pct);
+    return `${a >= 100 ? Math.round(a) : Number(a.toFixed(1))}%`;
+}
+
+/**
+ * The profile's one chart: visitors per day, or search clicks when the reader picks them, under a sentence that says
+ * which way the number went against the period before (the same change the tile above shows). An owner who shares a
+ * range gets the shape of the line without an axis.
+ */
+export function ProfileTrend({ series, range, name, deltas }: {
+    series: NonNullable<ProfilePayload['series']>;
+    range: RangeKey;
+    name: string;
+    /** Percent change per metric against the period before; null when there is none to show. */
+    deltas: Record<TrendMetric, number | null>;
+}) {
+    const [picked, setPicked] = useState<TrendMetric>('users');
+    const available = (['users', 'clicks'] as const).filter((m) => (m === 'users' ? series.visitors : series.clicks));
+    if (available.length === 0) return null;
+    const metric = available.includes(picked) ? picked : available[0];
+    const s = (metric === 'users' ? series.visitors : series.clicks) as PublicSeries;
+    const title = TREND_TITLE[metric];
+    const d = deltas[metric];
     return (
-        <div className={cn('grid grid-cols-1 gap-4', visitors && clicks ? 'lg:grid-cols-2' : '')}>
-            {visitors ? block(visitors, 'users', 'Visitors', 'users', true) : null}
-            {clicks ? block(clicks, 'clicks', 'Search clicks', 'clicks', false) : null}
-        </div>
+        <section aria-label={`${title} per day, ${name}`} className="rounded-card border border-border-subtle bg-surface p-5 shadow-card md:p-7">
+            <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+                <div className="min-w-0">
+                    <p className="eyebrow text-fg-muted">{title} per day · {RANGE_NAMES[range]}</p>
+                    <h2 className="mt-2 font-display text-[clamp(1.5rem,3vw,2.125rem)] leading-[1.08] font-semibold tracking-[-0.04em] text-fg">
+                        {d === null || !Number.isFinite(d) ? (
+                            `${title}, day by day.`
+                        ) : d === 0 ? (
+                            `${title} held level.`
+                        ) : (
+                            <>{title} {d > 0 ? 'up' : 'down'} <span className={d > 0 ? 'text-accent-text' : 'text-down'}>{pctWord(d)}</span>.</>
+                        )}
+                    </h2>
+                </div>
+                {available.length > 1 ? (
+                    <SegmentedControl
+                        ariaLabel="Number to chart"
+                        variant="neutral"
+                        size="sm"
+                        value={metric}
+                        onChange={setPicked}
+                        options={available.map((m) => ({ value: m, label: TREND_TITLE[m] }))}
+                    />
+                ) : null}
+            </div>
+            <div className="mt-5">
+                {s.mode === 'range' ? (
+                    <ShapeChart series={s} metric={metric} height={220} />
+                ) : (
+                    <TimeSeriesChart
+                        key={metric}
+                        data={seriesRows(s, metric)}
+                        series={[{ metric, key: metric, label: title }]}
+                        height={280}
+                        partialFrom={metric === 'users' && s.points.length > 3 ? s.points.length - 1 : undefined}
+                        ariaLabel={`${title} per day, ${fmtDay(s.points[0]?.d)} to ${fmtDay(s.points[s.points.length - 1]?.d)}`}
+                    />
+                )}
+            </div>
+            {metric === 'clicks' ? <p className="mt-3 text-meta text-fg-muted">Search Console data is delayed about 2 days.</p> : null}
+        </section>
     );
 }
 
@@ -213,7 +251,7 @@ export function OfferSection({ idOrSlug, siteName, openTo, slots, initialSlotId 
         }
     }
 
-    const input = 'tc-control w-full rounded-control border border-border bg-surface px-3 text-fg placeholder:text-fg-faint transition-[border-color,box-shadow] duration-120 hover:border-border-strong focus:border-focus focus:ring-2 focus:ring-focus/25 focus:outline-none';
+    const input = 'field w-full';
     return (
         <Card id="offers" className="scroll-mt-24">
             <CardHeader
@@ -330,7 +368,11 @@ function CopyField({ label, value }: { label: string; value: string }) {
 type BadgeVariantChoice = 'traffic' | 'minimal' | 'stats' | 'live';
 const BADGE_HEIGHT: Record<BadgeVariantChoice, number> = { traffic: 32, minimal: 48, stats: 76, live: 76 };
 
-export function EmbedCard({ origin, slug, id, name, liveEnabled, trafficBadge = true }: { origin: string; slug: string; id: number; name: string; liveEnabled: boolean; trafficBadge?: boolean }) {
+export function EmbedCard({ origin, slug, id, name, liveEnabled, trafficBadge = true, wide = false }: {
+    origin: string; slug: string; id: number; name: string; liveEnabled: boolean; trafficBadge?: boolean;
+    /** The card has the whole row: the preview sits beside the snippets instead of above them. */
+    wide?: boolean;
+}) {
     const [theme, setTheme] = useState<'light' | 'dark'>('light');
     // The verified-traffic badge only exists for profiles verified in Search Console and ranked (badgeEligible).
     const [variant, setVariant] = useState<BadgeVariantChoice>(trafficBadge ? 'traffic' : 'minimal');
@@ -341,6 +383,31 @@ export function EmbedCard({ origin, slug, id, name, liveEnabled, trafficBadge = 
     const alt = variant === 'traffic' ? 'Verified traffic on TrafficClaw' : `${name} on TrafficClaw`;
     const { html, md } = badgeSnippets({ origin, slug, imgUrl: img, alt, height: BADGE_HEIGHT[variant] });
     const iframe = `<iframe src="${origin}/embed/leaderboard/${slug}?theme=${theme}" width="340" height="168" style="border:0;border-radius:12px" loading="lazy" title="${name} on TrafficClaw"></iframe>`;
+    const picker = (
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+            <SegmentedControl
+                ariaLabel="Badge style"
+                size="sm"
+                variant="neutral"
+                value={variant}
+                onChange={setVariant}
+                options={[...(trafficBadge ? [{ value: 'traffic' as const, label: 'Verified traffic' }] : []), { value: 'minimal' as const, label: 'Minimal' }, { value: 'stats', label: 'Stats' }, ...(liveEnabled ? [{ value: 'live' as const, label: 'Live' }] : [])]}
+            />
+        </div>
+    );
+    const preview = (
+        <div className={cn('flex items-center justify-center border border-border-subtle p-5', wide ? 'min-h-44 flex-1 rounded-[20px]' : 'mb-4 min-h-24 rounded-control', theme === 'dark' ? 'bg-[#0a0b0d]' : 'bg-[#f2f3ef]')}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img key={imgPath} src={imgPath} alt={alt} height={BADGE_HEIGHT[variant]} className="max-w-full" />
+        </div>
+    );
+    const fields = (
+        <div className="grid content-start gap-3">
+            <CopyField label="Badge (HTML)" value={html} />
+            <CopyField label="Badge (Markdown)" value={md} />
+            <CopyField label="Widget (iframe)" value={iframe} />
+        </div>
+    );
     return (
         <Card>
             <CardHeader
@@ -348,25 +415,14 @@ export function EmbedCard({ origin, slug, id, name, liveEnabled, trafficBadge = 
                 description="Show your verified traffic on your own site. It updates by itself and links back to this profile."
                 actions={<SegmentedControl ariaLabel="Badge theme" size="sm" variant="neutral" value={theme} onChange={setTheme} options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />}
             />
-            <div className="mb-3 flex flex-wrap items-center gap-2">
-                <SegmentedControl
-                    ariaLabel="Badge style"
-                    size="sm"
-                    variant="neutral"
-                    value={variant}
-                    onChange={setVariant}
-                    options={[...(trafficBadge ? [{ value: 'traffic' as const, label: 'Verified traffic' }] : []), { value: 'minimal' as const, label: 'Minimal' }, { value: 'stats', label: 'Stats' }, ...(liveEnabled ? [{ value: 'live' as const, label: 'Live' }] : [])]}
-                />
-            </div>
-            <div className={cn('mb-4 flex min-h-24 items-center justify-center rounded-control border border-border-subtle p-4', theme === 'dark' ? 'bg-[#0e1014]' : 'bg-[#f6f7f9]')}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img key={imgPath} src={imgPath} alt={alt} height={BADGE_HEIGHT[variant]} className="max-w-full" />
-            </div>
-            <div className="grid gap-3">
-                <CopyField label="Badge (HTML)" value={html} />
-                <CopyField label="Badge (Markdown)" value={md} />
-                <CopyField label="Widget (iframe)" value={iframe} />
-            </div>
+            {wide ? (
+                <div className="grid grid-cols-1 gap-x-7 gap-y-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+                    <div className="flex min-w-0 flex-col">{picker}{preview}</div>
+                    {fields}
+                </div>
+            ) : (
+                <>{picker}{preview}{fields}</>
+            )}
         </Card>
     );
 }

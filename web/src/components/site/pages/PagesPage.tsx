@@ -5,7 +5,6 @@ import { Download, ExternalLink } from 'lucide-react';
 
 import { cn } from '@/lib/cn';
 import { fmtCurrency, fmtDuration, fmtFull, fmtPercent, fmtPosition } from '@/lib/format';
-import { METRICS } from '@/lib/metrics';
 import { BarList } from '@/components/charts/BarList';
 import { TimeSeriesChart } from '@/components/charts/TimeSeriesChart';
 import { TrendBars } from '@/components/charts/TrendBars';
@@ -114,7 +113,7 @@ export function PagesPage() {
             key: 'trend', header: 'Trend', className: 'max-md:hidden', headerClassName: 'max-md:hidden',
             cell: (r: Row) => {
                 const t = trendBy.get(r.key);
-                return t ? <TrendBars values={t} max={trendMax} color={METRICS.pageviews.color} partialLast={partialLast} ariaLabel={`Views trend for ${r.label}`} /> : <span className="text-meta text-fg-muted" title="Trend bars show for the top 30 pages by views">–</span>;
+                return t ? <TrendBars values={t} max={trendMax} color="var(--color-fg)" partialLast={partialLast} ariaLabel={`Views trend for ${r.label}`} /> : <span className="text-meta text-fg-muted" title="Trend bars show for the top 30 pages by views">–</span>;
             },
         }] : []),
         ...(site.hasGa4 ? [
@@ -163,8 +162,9 @@ export function PagesPage() {
                                 : s.value === 'gaining' ? `${site.hasGa4 ? 'Views' : 'Clicks'} up 20% or more (and by 5 or more) vs the comparison period`
                                     : s.value === 'declining' ? `${site.hasGa4 ? 'Views' : 'Clicks'} down 20% or more (and by 5 or more) vs the comparison period` : undefined}
                             onClick={() => void setSeg(s.value === 'all' ? null : s.value)}
-                            className={cn('inline-flex h-7 items-center gap-1.5 rounded-full border px-3 text-body-sm pointer-coarse:h-8 transition-colors duration-120 disabled:opacity-50',
-                                active ? 'border-transparent bg-brand-soft text-brand-soft-fg' : 'border-border-subtle bg-surface text-fg-secondary hover:bg-subtle')}>
+                            className={cn('inline-flex h-8 items-center gap-1.5 rounded-full border px-3.5 text-body-sm font-semibold transition-colors duration-120 disabled:opacity-50',
+                                // The chosen filter is a filled ink pill, like the page tabs.
+                                active ? 'border-transparent bg-brand text-brand-fg' : 'border-border-subtle bg-surface text-fg-secondary hover:border-border hover:text-fg')}>
                             {s.label}
                             <span className="text-meta tabular-nums opacity-80">{loading ? '…' : fmtFull(counts[s.value])}</span>
                         </button>
@@ -218,7 +218,8 @@ function PageDrawer({ row, pageKey, knownTitle, currency, loading, onClose }: { 
             open={open}
             onOpenChange={(o) => { if (!o) onClose(); }}
             title={<span className="[overflow-wrap:anywhere]">{pageLabel(title)}</span>}
-            subtitle={pageTitle ? <span className="[overflow-wrap:anywhere]">{pageTitle}</span> : 'Page'}
+            eyebrow="Page"
+            subtitle={pageTitle ? <span className="[overflow-wrap:anywhere]">{pageTitle}</span> : undefined}
             width="wide"
             footer={row ? (
                 <div className="flex flex-wrap items-center gap-2">
@@ -234,22 +235,22 @@ function PageDrawer({ row, pageKey, knownTitle, currency, loading, onClose }: { 
             ) : (
                 <div className="flex flex-col gap-6">
                     <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                        {row.views !== null ? <Kpi label="Views" color={METRICS.pageviews.color} value={fmtFull(row.views)} delta={compareOn && row.prevViews !== undefined ? <MetricDelta metric="pageviews" current={row.views} previous={row.prevViews} /> : null} /> : null}
-                        {row.users !== null ? <Kpi label="Users" color={METRICS.users.color} value={fmtFull(row.users)} /> : null}
-                        {row.engagement !== null ? <Kpi label="Avg. engagement" color={METRICS.sessions.color} value={fmtDuration(row.engagement)} /> : null}
-                        {row.clicks !== null ? <Kpi label="Clicks" color={METRICS.clicks.color} value={fmtFull(row.clicks)} delta={compareOn && row.prevClicks !== undefined ? <MetricDelta metric="clicks" current={row.clicks} previous={row.prevClicks} /> : null} /> : null}
-                        {row.impressions !== null ? <Kpi label="Impressions" color={METRICS.impressions.color} value={fmtFull(row.impressions)} /> : null}
-                        {row.position !== null && row.impressions ? <Kpi label="Avg. position" color={METRICS.position.color} value={fmtPosition(row.position)} /> : null}
-                        {row.ctr !== null && row.impressions ? <Kpi label="CTR" color={METRICS.ctr.color} value={fmtPercent(row.ctr)} /> : null}
-                        {row.conversions !== null ? <Kpi label="Key events" color={METRICS.conversions.color} value={fmtFull(row.conversions)} /> : null}
-                        {row.revenue ? <Kpi label="Revenue" color={METRICS.revenue.color} value={fmtCurrency(row.revenue, currency)} /> : null}
+                        {row.views !== null ? <Kpi label="Views" value={fmtFull(row.views)} delta={compareOn && row.prevViews !== undefined ? <MetricDelta metric="pageviews" current={row.views} previous={row.prevViews} /> : null} /> : null}
+                        {row.users !== null ? <Kpi label="Users" value={fmtFull(row.users)} /> : null}
+                        {row.engagement !== null ? <Kpi label="Avg. engagement" value={fmtDuration(row.engagement)} /> : null}
+                        {row.clicks !== null ? <Kpi label="Clicks" value={fmtFull(row.clicks)} delta={compareOn && row.prevClicks !== undefined ? <MetricDelta metric="clicks" current={row.clicks} previous={row.prevClicks} /> : null} /> : null}
+                        {row.impressions !== null ? <Kpi label="Impressions" value={fmtFull(row.impressions)} /> : null}
+                        {row.position !== null && row.impressions ? <Kpi label="Avg. position" value={fmtPosition(row.position)} /> : null}
+                        {row.ctr !== null && row.impressions ? <Kpi label="CTR" value={fmtPercent(row.ctr)} /> : null}
+                        {row.conversions !== null ? <Kpi label="Key events" value={fmtFull(row.conversions)} /> : null}
+                        {row.revenue ? <Kpi label="Revenue" value={fmtCurrency(row.revenue, currency)} /> : null}
                     </dl>
                     {row.decay && isDecaying(row.decay) ? (
                         <Banner variant="warn" title="This page is decaying">Search clicks fell three 28-day periods in a row: {row.decay.map(fmtFull).join(' → ')}.</Banner>
                     ) : null}
                     {row.gaPath ? (
                         <div>
-                            <p className="mb-2 text-body-sm font-medium text-fg">Views per day</p>
+                            <p className="mb-2.5 text-title-sm text-fg">Views per day</p>
                             {gaPage.state === 'error' ? <LoadError error={gaPage.error} onRetry={gaPage.mutate} /> : !gaPage.data ? <Skeleton className="h-48" /> : (
                                 <TimeSeriesChart data={gaPage.data.series} series={[{ metric: 'pageviews', key: 'pageviews', compareKey: compareOn ? 'prev_pageviews' : undefined }]} compareDateKey="prevDate"
                                     partialFrom={partialTailFrom(gaPage.data.series.length, dr.resolved.end)} height={200} ariaLabel={`Views per day for ${title}`} />
@@ -258,7 +259,7 @@ function PageDrawer({ row, pageKey, knownTitle, currency, loading, onClose }: { 
                     ) : null}
                     {row.url ? (
                         <div>
-                            <p className="mb-2 text-body-sm font-medium text-fg">Search queries for this page</p>
+                            <p className="mb-2.5 text-title-sm text-fg">Search queries for this page</p>
                             {scPage.state === 'error' ? <LoadError error={scPage.error} onRetry={scPage.mutate} /> : (
                                 <BarList items={(scPage.data?.related ?? []).map((r) => ({ key: r.key, label: r.key, text: r.key, value: r.clicks }))} metric="clicks" limit={8} loading={!scPage.data}
                                     labelHeader="Query" viewAllTitle="Queries for this page" empty={<EmptyState variant="inline" title="No search clicks yet" />} />
@@ -267,7 +268,7 @@ function PageDrawer({ row, pageKey, knownTitle, currency, loading, onClose }: { 
                     ) : null}
                     {row.gaPath ? (
                         <div>
-                            <p className="mb-2 text-body-sm font-medium text-fg">Where viewers came from</p>
+                            <p className="mb-2.5 text-title-sm text-fg">Where viewers came from</p>
                             {gaPage.state === 'error' ? null : (
                                 <BarList items={(gaPage.data?.sources ?? []).map((s) => ({ key: s.name, ...sourceParts(s.name), value: s.views }))} metric="pageviews" limit={6} loading={!gaPage.data} labelHeader="Source"
                                     empty={<EmptyState variant="inline" title="No views in this period" />} />
@@ -280,11 +281,11 @@ function PageDrawer({ row, pageKey, knownTitle, currency, loading, onClose }: { 
     );
 }
 
-function Kpi({ label, value, color, delta }: { label: string; value: string; color: string; delta?: React.ReactNode }) {
+function Kpi({ label, value, delta }: { label: string; value: string; delta?: React.ReactNode }) {
     return (
-        <div className="rounded-card border border-border-subtle p-3">
-            <dt className="flex items-center gap-1.5 text-meta text-fg-muted"><span aria-hidden className="size-2 rounded-full" style={{ background: color }} />{label}</dt>
-            <dd className="mt-1 flex flex-wrap items-baseline gap-x-2"><span className="text-stat-sm text-fg">{value}</span>{delta}</dd>
+        <div className="rounded-[16px] border border-border-subtle p-3">
+            <dt className="eyebrow truncate text-fg-muted">{label}</dt>
+            <dd className="mt-1.5 flex flex-wrap items-baseline gap-x-2"><span className="text-stat-sm text-fg">{value}</span>{delta}</dd>
         </div>
     );
 }

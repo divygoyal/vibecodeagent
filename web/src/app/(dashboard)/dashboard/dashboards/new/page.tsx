@@ -202,7 +202,7 @@ function Gallery() {
                     )}
                     <div className="space-y-1.5">
                         <label htmlFor="dash-name" className="text-body-sm font-medium text-fg">Name</label>
-                        <input id="dash-name" value={name} placeholder={picked?.tpl?.name ?? picked?.mine?.name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void create(); }} className="h-9 w-full rounded-control border border-border bg-surface px-3 text-body text-fg" />
+                        <input id="dash-name" value={name} placeholder={picked?.tpl?.name ?? picked?.mine?.name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void create(); }} className="field h-9 w-full text-body" />
                     </div>
                     {picked?.tpl && picked.tpl.id !== 'blank' && pickedThumb && previewTheme ? (
                         <div className="space-y-1.5">

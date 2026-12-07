@@ -22,8 +22,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 function confirmPage(again: string): Response {
     const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>Open the live demo?</title><style>
-:root{--bg:#f6f7f8;--card:#fff;--fg:#14181f;--muted:#5b6472;--line:#e3e6ea;--brand:#0f3d2e;--brand-fg:#fff}
-@media (prefers-color-scheme:dark){:root{--bg:#0d0f12;--card:#16191e;--fg:#eef1f4;--muted:#9aa3ae;--line:#272b31;--brand:#3ccf91;--brand-fg:#06281b}}
+:root{color-scheme:light;--bg:#f2f3ef;--card:#fff;--fg:#0f1012;--muted:#5c6168;--line:#e2e4de;--brand:#0f1012;--brand-fg:#fff}
 body{margin:0;min-height:100dvh;display:grid;place-items:center;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:16px}
 main{max-width:420px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px}
 h1{font-size:20px;margin:0 0 8px}p{margin:0 0 20px;color:var(--muted)}

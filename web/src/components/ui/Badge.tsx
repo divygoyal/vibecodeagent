@@ -1,6 +1,6 @@
 import type { HTMLAttributes } from 'react';
 
-import { cn } from '@/lib/cn';
+import { cn, yieldTo } from '@/lib/cn';
 
 export type BadgeVariant = 'outline' | 'neutral' | 'brand' | 'up' | 'down' | 'warn' | 'info' | 'sponsored';
 
@@ -29,8 +29,7 @@ export function Badge({ variant = 'outline', className, children, ...rest }: Bad
     return (
         <span
             className={cn(
-                'inline-flex h-5 shrink-0 items-center gap-1 rounded-badge px-1.5 text-caption whitespace-nowrap',
-                VARIANT[variant],
+                yieldTo(cn('inline-flex h-[21px] shrink-0 items-center gap-1 rounded-badge px-[7px] text-[10.5px] leading-none font-bold whitespace-nowrap', VARIANT[variant]), className),
                 className,
             )}
             {...rest}

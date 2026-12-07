@@ -5,22 +5,24 @@ import { ImageResponse } from 'next/og';
 import { BRAND_NAME, SITE_HOST } from '@/lib/brand';
 import { ellipsize, fitText, fontMeasurer, type FittedText, type Measure } from '@/lib/ogFit';
 
-/** Shared Open Graph card for marketing pages: light, pine mark, big title, a quiet sparkline card. */
+/** Shared Open Graph card for marketing pages: paper canvas, ink mark, big title, a quiet sparkline card. */
 export const OG_SIZE = { width: 1200, height: 630 };
 
+// Raw token values (an image cannot read CSS variables): styles/tokens.css, light.
 const C = {
-    canvas: '#f6f7f9',
+    canvas: '#f2f3ef',
     surface: '#ffffff',
-    border: '#e7eaee',
-    fg: '#171a20',
-    fg2: '#4b5361',
-    muted: '#636b78',
-    brand: '#0d3a2c',
-    brandSoft: '#ebfbf4',
-    brandSoftFg: '#125e47',
-    clicks: '#1f5bd6',
-    impressions: '#b77be6',
-    users: '#5b4fe0',
+    border: '#e6e8e2',
+    fg: '#0f1012',
+    fg2: '#4a4f56',
+    muted: '#5c6168',
+    brand: '#0f1012',
+    brandSoft: '#eff9d5',
+    brandSoftFg: '#3a5a00',
+    clicks: '#0f1012',
+    users: '#5f8f0c',
+    up: '#4a7300',
+    down: '#c92a2a',
 };
 
 // A fixed, decorative curve (not data): a gentle climb with weekly ripples.
@@ -38,21 +40,16 @@ function path(values: number[], w: number, h: number): string {
         .join(' ');
 }
 
-export function OgMark({ size = 56 }: { size?: number }) {
+/** The brand mark: an ink tile, faint claw slashes, a lime trend line. `tile` is lighter on the dark card so it reads. */
+export function OgMark({ size = 56, tile = '#0f1012' }: { size?: number; tile?: string }) {
     return (
         <svg width={size} height={size} viewBox="0 0 36 36">
-            <defs>
-                <linearGradient id="g" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
-                    <stop offset="0" stopColor="#43b28e" />
-                    <stop offset="1" stopColor="#0d3a2c" />
-                </linearGradient>
-            </defs>
-            <rect width="36" height="36" rx="10" fill="url(#g)" />
-            <line x1="10" y1="26" x2="16" y2="10" stroke="rgba(0,0,0,0.32)" strokeWidth="3" strokeLinecap="round" />
-            <line x1="16" y1="26" x2="22" y2="10" stroke="rgba(0,0,0,0.32)" strokeWidth="3" strokeLinecap="round" />
-            <line x1="22" y1="26" x2="28" y2="10" stroke="rgba(0,0,0,0.32)" strokeWidth="3" strokeLinecap="round" />
-            <path d="M8 28 L14 22 L20 24 L28 12" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-            <circle cx="28" cy="12" r="2" fill="white" />
+            <rect width="36" height="36" rx="10" fill={tile} />
+            <line x1="10" y1="26" x2="16" y2="10" stroke="rgba(255,255,255,0.18)" strokeWidth="3" strokeLinecap="round" />
+            <line x1="16" y1="26" x2="22" y2="10" stroke="rgba(255,255,255,0.18)" strokeWidth="3" strokeLinecap="round" />
+            <line x1="22" y1="26" x2="28" y2="10" stroke="rgba(255,255,255,0.18)" strokeWidth="3" strokeLinecap="round" />
+            <path d="M8 28 L14 22 L20 24 L28 12" stroke="#c8f169" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <circle cx="28" cy="12" r="2" fill="#c8f169" />
         </svg>
     );
 }
@@ -126,17 +123,17 @@ export function marketingOgImage({ eyebrow, title, subtitle }: { eyebrow?: strin
                         {subtitle ? <div style={{ display: 'flex', marginTop: 24, fontSize: 28, lineHeight: 1.35, color: C.fg2 }}>{subtitle}</div> : null}
                     </div>
 
-                    <div style={{ display: 'flex', flexDirection: 'column', width: 400, padding: 20, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 20, boxShadow: '0 1px 3px rgba(16,19,26,0.06)' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', width: 400, padding: 20, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 24, boxShadow: '0 1px 3px rgba(15,16,18,0.06)' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 20, color: C.muted }}>
                             <div style={{ display: 'flex', width: 10, height: 10, borderRadius: 999, background: C.clicks }} />
                             <div style={{ display: 'flex' }}>clicks</div>
-                            <div style={{ display: 'flex', width: 10, height: 10, borderRadius: 999, background: C.impressions, marginLeft: 12 }} />
-                            <div style={{ display: 'flex' }}>impressions</div>
+                            <div style={{ display: 'flex', width: 10, height: 10, borderRadius: 999, background: C.users, marginLeft: 12 }} />
+                            <div style={{ display: 'flex' }}>users</div>
                         </div>
                         <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ marginTop: 14 }}>
-                            <path d={`${path(a, W, H)} L${W} ${H} L0 ${H} Z`} fill={C.clicks} fillOpacity={0.12} />
+                            <path d={`${path(a, W, H)} L${W} ${H} L0 ${H} Z`} fill="#c8f169" fillOpacity={0.35} />
                             <path d={path(a, W, H)} stroke={C.clicks} strokeWidth={3} fill="none" strokeLinejoin="round" />
-                            <path d={path(b, W, H)} stroke={C.impressions} strokeWidth={3} fill="none" strokeLinejoin="round" />
+                            <path d={path(b, W, H)} stroke={C.users} strokeWidth={3} fill="none" strokeLinejoin="round" />
                         </svg>
                         <div style={{ display: 'flex', marginTop: 12, fontSize: 18, color: C.muted }}>{SITE_HOST}</div>
                     </div>
@@ -147,19 +144,19 @@ export function marketingOgImage({ eyebrow, title, subtitle }: { eyebrow?: strin
 }
 
 /** A check mark drawn as SVG (Geist has no tick glyph). */
-export function OgTick({ size = 20, color = '#157459' }: { size?: number; color?: string }) {
+export function OgTick({ size = 20, color = '#4a7300' }: { size?: number; color?: string }) {
     return (
         <svg width={size} height={size} viewBox="0 0 18 18"><path d="M3.5 9.5 L7.5 13 L14.5 5" stroke={color} strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
     );
 }
 
 /** A change figure ("18.4%") with its arrow drawn as SVG (Geist has no triangle glyphs). `label` is deltaText(): "▲ 18.4%". */
-export function OgDelta({ label, size = 24, up = '#157f3c', down = '#c92a2a' }: { label: string; size?: number; up?: string; down?: string }) {
+export function OgDelta({ label, size = 24, up = C.up, down = C.down }: { label: string; size?: number; up?: string; down?: string }) {
     const isUp = !label.includes('▼') && !label.trim().startsWith('-');
     const color = isUp ? up : down;
     const text = label.replace(/[▲▼+\-−\s]/g, '');
     // No change: no arrow, muted.
-    if (/^0(\.0+)?%?$/.test(text)) return <div style={{ display: 'flex', fontSize: size, fontWeight: 700, color: '#636b78' }}>{text}</div>;
+    if (/^0(\.0+)?%?$/.test(text)) return <div style={{ display: 'flex', fontSize: size, fontWeight: 700, color: C.muted }}>{text}</div>;
     return (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: size, fontWeight: 700, color }}>
             <svg width={size * 0.7} height={size * 0.7} viewBox="0 0 12 12">{isUp ? <path d="M6 1.5 L11 10.5 L1 10.5 Z" fill={color} /> : <path d="M6 10.5 L11 1.5 L1 1.5 Z" fill={color} />}</svg>
@@ -176,7 +173,7 @@ const SHARE_WIDE_W = 1056;
 
 /** A change figure with its arrow drawn as SVG, coloured by what the change means (a falling bounce rate is good). */
 function OgChange({ text, dir, tone, size = 22 }: { text: string; dir: 'up' | 'down' | 'flat'; tone: 'good' | 'bad' | 'neutral'; size?: number }) {
-    const color = tone === 'good' ? '#157f3c' : tone === 'bad' ? '#c92a2a' : C.muted;
+    const color = tone === 'good' ? C.up : tone === 'bad' ? C.down : C.muted;
     if (dir === 'flat') return <div style={{ display: 'flex', fontSize: size, fontWeight: 700, color }}>{text}</div>;
     return (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: size, fontWeight: 700, color }}>
@@ -226,7 +223,7 @@ export async function sharedOgImage({ eyebrow, title, subtitle, lock, numbers }:
                         {sub ? <div style={{ display: 'flex', marginTop: 24, fontSize: 28, lineHeight: 1.35, color: C.fg2 }}>{ellipsize(sub, regular, 28, textW * 2.2)}</div> : null}
                     </div>
                     {withNumbers && numbers ? (
-                        <div style={{ display: 'flex', flexDirection: 'column', width: SHARE_CARD_W, padding: 20, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 20, boxShadow: '0 1px 3px rgba(16,19,26,0.06)' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', width: SHARE_CARD_W, padding: 20, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 24, boxShadow: '0 1px 3px rgba(15,16,18,0.06)' }}>
                             <div style={{ display: 'flex', fontSize: 20, color: C.muted, paddingBottom: 12 }}>{ellipsize(numbers.range, regular, 20, SHARE_CARD_W - 40)}</div>
                             {kpis.map((k, i) => (
                                 <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 0', borderTop: `1px solid ${C.border}` }}>
@@ -248,34 +245,41 @@ export async function sharedOgImage({ eyebrow, title, subtitle, lock, numbers }:
     );
 }
 
+// The home card's two looks. `accent` colours the ticks, `word*` the last headline word; `tile` is the mark's tile.
 const DARK = {
-    canvas: '#0b0c0f',
-    surface: '#15171c',
-    surface2: '#1b1e24',
-    border: '#2a2e36',
-    fg: '#f4f5f7',
-    fg2: '#a3aab6',
-    muted: '#7c8492',
-    green: '#43d19e',
-    up: '#3fcf8e',
-    down: '#f16d6d',
-    clicks: '#4c86f0',
-    users: '#8b7ff5',
+    canvas: '#0a0b0d',
+    surface: '#131417',
+    surface2: '#1a1c20',
+    border: '#30343a',
+    fg: '#f2f3ef',
+    fg2: '#a9adb4',
+    muted: '#8b9098',
+    accent: '#c8f169',
+    wordFg: '#c8f169',
+    wordBg: 'transparent',
+    tile: '#23262b',
+    up: '#b6e65a',
+    down: '#f87171',
+    clicks: '#c8f169',
+    users: '#f2f3ef',
 };
 
 const L = {
-    canvas: '#f6f7f9',
+    canvas: '#f2f3ef',
     surface: '#ffffff',
-    surface2: '#f6f7f9',
-    border: '#e3e7ec',
-    fg: '#171a20',
-    fg2: '#4b5361',
-    muted: '#636b78',
-    green: '#16825d',
-    up: '#14804f',
-    down: '#d33b3b',
-    clicks: '#1f5bd6',
-    users: '#5b4fe0',
+    surface2: '#f2f3ef',
+    border: '#e6e8e2',
+    fg: '#0f1012',
+    fg2: '#4a4f56',
+    muted: '#5c6168',
+    accent: '#4a7300',
+    wordFg: '#0f1408',
+    wordBg: '#c8f169',
+    tile: '#0f1012',
+    up: '#4a7300',
+    down: '#c92a2a',
+    clicks: '#0f1012',
+    users: '#5f8f0c',
 };
 
 /** One portfolio card row for the home share image: the app's demo sites (sample data, .example hosts). */
@@ -295,8 +299,8 @@ function Change({ value, size = 22, up: upC = DARK.up, down: downC = DARK.down }
 }
 
 /**
- * The home page's share card: dark (so it stands out in light feeds), the headline in Geist Bold with "Free." in brand
- * green, and a small portfolio panel in the app's own style (totals strip, three site rows with sparklines).
+ * The home page's share card: ink (so it stands out in light feeds), the headline in Geist Bold with "Free." in lime,
+ * and a small portfolio panel in the app's own style (totals strip, three site rows with sparklines).
  */
 export function homeOgImage(theme: 'dark' | 'light' = 'dark'): Promise<ImageResponse> {
     const D = theme === 'light' ? L : DARK;
@@ -304,17 +308,18 @@ export function homeOgImage(theme: 'dark' | 'light' = 'dark'): Promise<ImageResp
     const H = 38;
     return ogRender(
         <div style={{ width: '100%', height: '100%', display: 'flex', position: 'relative', background: D.canvas, color: D.fg, fontFamily: 'Geist', overflow: 'hidden' }}>
-            <div style={{ position: 'absolute', top: -260, right: -180, width: 760, height: 760, borderRadius: 999, display: 'flex', background: `radial-gradient(circle, ${theme === 'light' ? 'rgba(22,130,93,0.10)' : 'rgba(67,209,158,0.20)'} 0%, rgba(67,209,158,0) 65%)` }} />
+            <div style={{ position: 'absolute', top: -260, right: -180, width: 760, height: 760, borderRadius: 999, display: 'flex', background: `radial-gradient(circle, ${theme === 'light' ? 'rgba(200,241,105,0.55)' : 'rgba(200,241,105,0.16)'} 0%, rgba(200,241,105,0) 65%)` }} />
 
             <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', width: 600, padding: '64px 0 60px 64px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                    <OgMark />
+                    <OgMark tile={D.tile} />
                     <div style={{ display: 'flex', fontSize: 32, fontWeight: 700, letterSpacing: -0.5 }}>{BRAND_NAME}</div>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column' }}>
                     <div style={{ display: 'flex', fontSize: 74, fontWeight: 700, lineHeight: 1.02, letterSpacing: -3 }}>All your sites.</div>
                     <div style={{ display: 'flex', fontSize: 74, fontWeight: 700, lineHeight: 1.02, letterSpacing: -3 }}>One screen.</div>
-                    <div style={{ display: 'flex', fontSize: 74, fontWeight: 700, lineHeight: 1.02, letterSpacing: -3, color: D.green }}>Free.</div>
+                    {/* Light: ink on a lime block (the site's marker). Dark: lime type on ink. */}
+                    <div style={{ display: 'flex', alignSelf: 'flex-start', fontSize: 74, fontWeight: 700, lineHeight: 1.02, letterSpacing: -3, color: D.wordFg, background: D.wordBg, borderRadius: 16, ...(theme === 'light' ? { marginTop: 8, marginLeft: -10, padding: '0 16px 6px 10px' } : {}) }}>Free.</div>
                     <div style={{ display: 'flex', marginTop: 26, fontSize: 27, lineHeight: 1.35, color: D.fg2 }}>
                         Google Analytics 4 and Search Console for every site you own.
                     </div>
@@ -322,14 +327,14 @@ export function homeOgImage(theme: 'dark' | 'light' = 'dark'): Promise<ImageResp
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 21, color: D.fg2 }}>
                     {['Read-only', 'No card', 'ChatGPT & Claude'].map((t) => (
                         <div key={t} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 16px', borderRadius: 999, border: `1px solid ${D.border}`, background: theme === 'light' ? '#ffffff' : 'rgba(255,255,255,0.03)' }}>
-                            <svg width="18" height="18" viewBox="0 0 18 18"><path d="M3.5 9.5 L7.5 13 L14.5 5" stroke={D.green} strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                            <svg width="18" height="18" viewBox="0 0 18 18"><path d="M3.5 9.5 L7.5 13 L14.5 5" stroke={D.accent} strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
                             <div style={{ display: 'flex' }}>{t}</div>
                         </div>
                     ))}
                 </div>
             </div>
 
-            <div style={{ position: 'absolute', top: 86, left: 676, width: 480, display: 'flex', flexDirection: 'column', background: D.surface, border: `1px solid ${D.border}`, borderRadius: 26, padding: 26, boxShadow: theme === 'light' ? '0 20px 60px rgba(16,19,26,0.12)' : '0 30px 80px rgba(0,0,0,0.55)' }}>
+            <div style={{ position: 'absolute', top: 86, left: 676, width: 480, display: 'flex', flexDirection: 'column', background: D.surface, border: `1px solid ${D.border}`, borderRadius: 28, padding: 26, boxShadow: theme === 'light' ? '0 20px 60px rgba(15,16,18,0.12)' : '0 30px 80px rgba(0,0,0,0.55)' }}>
                 <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
                     <div style={{ display: 'flex', fontSize: 28, fontWeight: 700 }}>Portfolio</div>
                     <div style={{ display: 'flex', fontSize: 18, color: D.muted }}>11 sites · last 28 days</div>

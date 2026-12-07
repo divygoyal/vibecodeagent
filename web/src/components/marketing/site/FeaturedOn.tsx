@@ -1,5 +1,5 @@
 import { FeaturedBadge } from './FeaturedBadge';
-import { FEATURED_ON, type FeaturedListing } from './featuredOn';
+import { FEATURED_ON, type FeaturedListing } from './featuredOnData';
 
 function Listing({ item, hidden }: { item: FeaturedListing; hidden?: boolean }) {
     return (

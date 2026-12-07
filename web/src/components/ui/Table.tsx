@@ -6,7 +6,6 @@ import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight } from 'luci
 import { cn } from '@/lib/cn';
 import { fmtFull } from '@/lib/format';
 import type { MetricKey } from '@/lib/metrics';
-import { heatbarClass } from '@/components/charts/style';
 import { Button } from './Button';
 import { Card } from './Card';
 import { Select } from './Select';
@@ -107,12 +106,23 @@ export interface TableProps<T> {
     className?: string;
 }
 
-// Desktop rows 36px by default (critique 2.4); 44px touch rows on phones.
-const ROW_H = { compact: 'h-9', default: 'h-11 md:h-9', comfortable: 'h-12' };
+// Desktop rows 42px by default (room around the rule bars); 44px touch rows on phones.
+const ROW_H = { compact: 'h-9', default: 'h-11 md:h-[42px]', comfortable: 'h-12' };
 const ALIGN = { left: 'text-left', right: 'text-right', center: 'text-center' };
 
-/** The underline heat bar: its width, and a stronger tint than a fill (a 3px bar at 12% would not show). */
-const UNDERLINE_HEAT = (pct: number) => ({ width: `${Math.max(pct, 1.5)}%`, ['--tc-heatbar' as string]: '45%' }) as CSSProperties;
+/**
+ * The heat bar of a table is a "rule bar": the row's bottom rule, drawn 2px thick in ink (lime on dark) for the
+ * share of the largest value in view. The label stays clean above it. Drawn as a background of the cell, which sits
+ * on the row's hairline, from the cell's text edge.
+ */
+function ruleBar(pct: number, padLeft: number, padRight: number): CSSProperties {
+    return {
+        backgroundImage: 'linear-gradient(var(--tc-brand), var(--tc-brand))',
+        backgroundRepeat: 'no-repeat',
+        backgroundSize: `calc((100% - ${padLeft + padRight}px) * ${(Math.max(pct, 0.8) / 100).toFixed(4)}) 2px`,
+        backgroundPosition: `${padLeft}px 100%`,
+    };
+}
 
 function headerText<T>(c: TableColumn<T>): string | null {
     if (c.mobileLabel) return c.mobileLabel;
@@ -211,9 +221,11 @@ export function Table<T>({
                                     aria-sort={ariaSort}
                                     style={{ width: c.width }}
                                     className={cn(
-                                        'h-9 border-b border-border-subtle bg-surface-sunken px-3 text-meta font-medium whitespace-nowrap text-fg-muted first:pl-4 last:pr-4',
+                                        // Column heads are the small capital labels of the app (styles/tokens.css, eyebrow), on the
+                                        // card's own white between two hairlines: no grey band.
+                                        'eyebrow h-10 border-b border-border-subtle bg-surface px-3 whitespace-nowrap text-fg-muted first:pl-5 last:pr-5',
                                         ALIGN[c.align ?? 'left'],
-                                        stickyCell(i) && 'sticky left-0 z-[2] bg-surface-sunken',
+                                        stickyCell(i) && 'sticky left-0 z-[2] bg-surface',
                                         c.headerClassName,
                                     )}
                                 >
@@ -243,7 +255,7 @@ export function Table<T>({
                         ? Array.from({ length: 8 }, (_, r) => (
                             <tr key={`sk-${r}`} className={cn(ROW_H[density], 'border-b border-border-subtle last:border-0')}>
                                 {columns.map((c, i) => (
-                                    <td key={c.key} className={cn('px-3 first:pl-4 last:pr-4', stickyCell(i))}>
+                                    <td key={c.key} className={cn('px-3 first:pl-5 last:pr-5', stickyCell(i))}>
                                         <Skeleton className={cn('h-3', i === 0 ? 'w-3/4' : 'ml-auto w-12', c.align !== 'right' && i !== 0 && 'ml-0')} />
                                     </td>
                                 ))}
@@ -263,36 +275,34 @@ export function Table<T>({
                                     onKeyDown={onRowClick ? (e) => onRowKey(e, row) : undefined}
                                     className={cn(
                                         ROW_H[density],
-                                        'group border-b border-border-subtle transition-colors duration-120 last:border-0 hover:bg-subtle/60',
+                                        'group border-b border-border-subtle transition-colors duration-120 last:border-0 hover:bg-subtle/45',
                                         onRowClick && 'cursor-pointer focus-visible:-outline-offset-2',
                                     )}
                                 >
                                     {columns.map((c, i) => {
                                         const hv = c.heat ? c.heat.value(row) ?? 0 : 0;
                                         const pct = c.heat && heatMax > 0 ? Math.max(0, Math.min(100, (hv / heatMax) * 100)) : 0;
+                                        const last = i === columns.length - 1;
                                         return (
                                             <td
                                                 key={c.key}
+                                                style={c.heat ? ruleBar(pct, i === 0 ? 20 : 12, last ? 20 : 12) : undefined}
                                                 className={cn(
-                                                    'px-3 text-fg first:pl-4 last:pr-4',
+                                                    'px-3 text-fg first:pl-5 last:pr-5',
                                                     ALIGN[c.align ?? 'left'],
-                                                    stickyCell(i) && 'sticky left-0 z-[1] bg-surface group-hover:bg-[color-mix(in_oklab,var(--tc-subtle)_60%,var(--tc-surface))]',
+                                                    // The label column reads as the row's name; figures are set in the mono face.
+                                                    i === 0 ? 'font-semibold' : c.align === 'right' ? 'num text-[12.5px]' : null,
+                                                    stickyCell(i) && 'sticky left-0 z-[1] bg-surface group-hover:bg-[color-mix(in_oklab,var(--tc-subtle)_45%,var(--tc-surface))]',
                                                     c.className,
                                                 )}
                                             >
                                                 {c.heat?.style === 'underline' ? (
-                                                    <div className="relative flex min-h-9 items-center py-2">
+                                                    <div className="flex min-h-9 items-center py-2">
                                                         <span className="min-w-0 truncate">{c.cell(row, r)}</span>
-                                                        <span aria-hidden className={cn('absolute bottom-0.5 left-0 h-[3px] rounded-full', heatbarClass(c.heat.metric))} style={UNDERLINE_HEAT(pct)} />
                                                     </div>
                                                 ) : c.heat ? (
-                                                    <div className="relative flex min-h-7 items-center">
-                                                        <span
-                                                            aria-hidden
-                                                            className={cn('absolute inset-y-0 left-[-6px] rounded-md transition-opacity duration-120 group-hover:opacity-80', heatbarClass(c.heat.metric))}
-                                                            style={{ width: `calc(${pct}% + 6px)` }}
-                                                        />
-                                                        <span className="relative min-w-0 truncate">{c.cell(row, r)}</span>
+                                                    <div className="flex min-h-7 items-center">
+                                                        <span className="min-w-0 truncate">{c.cell(row, r)}</span>
                                                     </div>
                                                 ) : c.cell(row, r)}
                                             </td>
@@ -360,20 +370,15 @@ export function Table<T>({
                                 className={cn('flex min-h-11 flex-col justify-center gap-0.5 px-4 py-2', onRowClick && 'cursor-pointer active:bg-subtle/60 focus-visible:-outline-offset-2')}
                             >
                                 <div className="flex min-w-0 items-center gap-3">
-                                    <div className={cn('relative flex min-h-7 min-w-0 flex-1 items-center', titleCol?.heat?.style === 'underline' && 'pb-2')}>
-                                        {titleCol?.heat?.style === 'underline' ? (
-                                            <span aria-hidden className={cn('absolute bottom-0.5 left-0 h-[3px] rounded-full', heatbarClass(titleCol.heat.metric))} style={UNDERLINE_HEAT(pct)} />
-                                        ) : titleCol?.heat ? (
-                                            <span
-                                                aria-hidden
-                                                className={cn('absolute inset-y-0 left-[-6px] rounded-md', heatbarClass(titleCol.heat.metric))}
-                                                style={{ width: `calc(${pct}% + 6px)` }}
-                                            />
+                                    <div className={cn('relative flex min-h-7 min-w-0 flex-1 items-center', titleCol?.heat && 'pb-2')}>
+                                        {/* The same rule bar as the table's, under the title. */}
+                                        {titleCol?.heat ? (
+                                            <span aria-hidden className="absolute bottom-0.5 left-0 h-[2px] rounded-full bg-brand" style={{ width: `${Math.max(pct, 1.5)}%` }} />
                                         ) : null}
-                                        <span className="relative min-w-0 truncate text-body text-fg">{titleCol ? titleCol.cell(row, r) : null}</span>
+                                        <span className="relative min-w-0 truncate text-body font-semibold text-fg">{titleCol ? titleCol.cell(row, r) : null}</span>
                                     </div>
                                     {primaryCol ? (
-                                        <span className="shrink-0 text-body font-medium text-fg tabular-nums">{primaryCol.cell(row, r)}</span>
+                                        <span className="num shrink-0 text-body-sm font-semibold! text-fg">{primaryCol.cell(row, r)}</span>
                                     ) : null}
                                     {trailingCols.map((c) => <span key={c.key} className="shrink-0" onClick={(e) => e.stopPropagation()}>{c.cell(row, r)}</span>)}
                                 </div>
@@ -401,8 +406,8 @@ export function Table<T>({
     ) : null;
 
     const pager = pagination && total > Math.min(...(pagination.pageSizes ?? [pagination.pageSize])) ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle p-3">
-            <span className="text-meta text-fg-muted tabular-nums">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle px-5 py-3">
+            <span className="num text-[11.5px] text-fg-muted">
                 {total === 0 ? '0' : `${fmtFull(page * pagination.pageSize + 1)}–${fmtFull(Math.min(total, (page + 1) * pagination.pageSize))}`} of {fmtFull(total)}
             </span>
             <div className="flex items-center gap-2">
@@ -424,11 +429,11 @@ export function Table<T>({
 
     const body = (
         <>
-            {toolbar ? <div className="flex flex-wrap items-center gap-2 border-b border-border-subtle p-3">{toolbar}</div> : null}
+            {toolbar ? <div className="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-3">{toolbar}</div> : null}
             {table}
             {list}
             {pager}
-            {footer ? <div className="border-t border-border-subtle p-3 text-meta text-fg-muted">{footer}</div> : null}
+            {footer ? <div className="border-t border-border-subtle px-5 py-3 text-meta text-fg-muted">{footer}</div> : null}
         </>
     );
 

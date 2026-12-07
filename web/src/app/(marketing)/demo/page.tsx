@@ -6,6 +6,7 @@ import { DemoPortfolioView } from '@/components/marketing/demo/DemoPortfolioView
 import { DEMO_RANGES, type DemoPortfolio, type DemoRange } from '@/components/marketing/demo/types';
 import { FinalCta } from '@/components/marketing/site/FinalCta';
 import { BRAND_NAME } from '@/lib/brand';
+import { FEATURES } from '@/lib/features';
 
 // Sample data changes once a day; regenerate hourly. Built from lib/demo, never from Google.
 export const revalidate = 3600;
@@ -34,7 +35,7 @@ export default function DemoPage() {
             </div>
             <FinalCta
                 title="See your own sites like this."
-                description={<>Connect Google once and every site you own lands here, with what changed and what to fix next. <span className="whitespace-nowrap">Read-only</span>, nothing to install, no card.</>}
+                description={<>Connect Google once and every site you own lands here, with what changed{FEATURES.actions ? ' and what to fix next' : ''}. <span className="whitespace-nowrap">Read-only</span>, nothing to install, no card.</>}
                 secondary={{ href: '/security', label: 'What we read and store' }}
             />
         </>

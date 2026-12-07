@@ -24,7 +24,12 @@ export function hasAskAction(node: ReactNode, depth = 0): boolean {
 export interface PageHeaderProps {
     /** Page title (one h1 per page). Site pages pass the host. */
     title: ReactNode;
-    /** Dot-separated facts: "8 of 12 sites synced · Free plan · last 3 months vs previous". */
+    /**
+     * Dot-separated facts, set as a small capital line over the title (the way the home page labels its sections):
+     * "8 of 12 sites synced · last 3 months vs previous". Short facts only; a sentence goes in `subtitle`.
+     */
+    eyebrow?: ReactNode;
+    /** A sentence under the title: "Build and share live reports. Free, unlimited." */
     subtitle?: ReactNode;
     /** Leading icon, e.g. <Favicon size={24} /> on site pages. */
     icon?: ReactNode;
@@ -50,7 +55,7 @@ export interface PageHeaderProps {
  * shell provides the sidebar, topbar and breadcrumb. On mobile the title
  * shrinks and the actions become one horizontally scrolling row.
  */
-export function PageHeader({ title, subtitle, icon, badges, keepBadgesOnPhone, actions, secondaryActions, tabs, backHref, note, className }: PageHeaderProps) {
+export function PageHeader({ title, eyebrow, subtitle, icon, badges, keepBadgesOnPhone, actions, secondaryActions, tabs, backHref, note, className }: PageHeaderProps) {
     // One Ask AI per screen (critique #7): a header with its own Ask hides the topbar's.
     const shell = useOptionalShell();
     const setPageAsk = shell?.setPageAsk;
@@ -66,19 +71,21 @@ export function PageHeader({ title, subtitle, icon, badges, keepBadgesOnPhone, a
                 {/* Wide screens: the title block takes the room the actions leave and the subtitle wraps under the title, so a long
                     subtitle never pushes the actions to a second row (Actions page, round 7 judge). */}
                 <div className="min-w-0 md:flex-1 md:basis-80">
-                    <div className="flex min-w-0 items-center gap-2.5">
+                    {eyebrow ? <p className="eyebrow mb-2 leading-[1.5] text-pretty text-fg-muted">{eyebrow}</p> : null}
+                    <div className="flex min-w-0 items-center gap-3">
                         {backHref ? (
                             <Link href={backHref} aria-label="Back" className="tap-area -ml-1 flex size-8 shrink-0 items-center justify-center rounded-control text-fg-muted hover:bg-subtle hover:text-fg">
                                 <ArrowLeft aria-hidden size={16} />
                             </Link>
                         ) : null}
                         {icon ? <span className="flex shrink-0">{icon}</span> : null}
-                        <h1 className="min-w-0 truncate text-title text-fg md:text-heading" title={typeof title === 'string' ? title : undefined}>{title}</h1>
+                        {/* The display face at weight 600, as on the home page; a `marker` word inside it carries the lime band. */}
+                        <h1 className="min-w-0 truncate py-0.5 text-heading text-fg md:text-[2rem] md:leading-[2.375rem] md:tracking-[-0.045em]" title={typeof title === 'string' ? title : undefined}>{title}</h1>
                         {/* Phones: no badges, so they never squeeze the title (critique #8). */}
                         {badges ? <div className={cn('flex shrink-0 flex-wrap items-center gap-1.5', !keepBadgesOnPhone && 'max-sm:hidden')}>{badges}</div> : null}
                     </div>
-                    {subtitle ? <p className="mt-1 text-body-sm text-pretty text-fg-muted">{subtitle}</p> : null}
-                    {note ? <p className="mt-0.5 text-meta text-fg-muted italic">{note}</p> : null}
+                    {subtitle ? <p className="mt-1.5 text-body text-pretty text-fg-secondary">{subtitle}</p> : null}
+                    {note ? <p className="mt-1 text-meta text-fg-muted italic">{note}</p> : null}
                 </div>
                 {actions || secondaryActions ? (
                     <div className="flex min-w-0 flex-col gap-2 md:items-end">

@@ -19,7 +19,7 @@ import { ThemeSwatch } from './DashTheme';
 const DENSITY_OPTS: Array<{ value: ThemeDensity; label: string }> = [{ value: 'compact', label: 'Compact' }, { value: 'comfortable', label: 'Comfortable' }, { value: 'airy', label: 'Airy' }];
 const CARD_OPTS: Array<{ value: ThemeCard; label: string }> = [{ value: 'elevated', label: 'Soft shadow' }, { value: 'outlined', label: 'Outlined' }, { value: 'flat', label: 'Flat' }, { value: 'ruled', label: 'Ruled (print)' }, { value: 'glass', label: 'Glass' }];
 const PATTERN_OPTS: Array<{ value: ThemePattern; label: string }> = [{ value: 'none', label: 'Plain' }, { value: 'dots', label: 'Dots' }, { value: 'grid', label: 'Grid paper' }, { value: 'glow', label: 'Glow' }];
-const FONT_OPTS: Array<{ value: ThemeFont; label: string }> = [{ value: 'geist', label: 'Geist' }, { value: 'system', label: 'System' }, { value: 'serif-headings', label: 'Serif headings' }, { value: 'mono-numbers', label: 'Mono numbers' }];
+const FONT_OPTS: Array<{ value: ThemeFont; label: string }> = [{ value: 'geist', label: 'Default' }, { value: 'system', label: 'System' }, { value: 'serif-headings', label: 'Serif headings' }, { value: 'mono-numbers', label: 'Mono numbers' }];
 
 function Row({ label, children, hint }: { label: string; children: React.ReactNode; hint?: React.ReactNode }) {
     return (
@@ -32,7 +32,7 @@ function Row({ label, children, hint }: { label: string; children: React.ReactNo
 }
 
 function Text({ value, onChange, placeholder, label, max = 120 }: { value: string; onChange: (v: string) => void; placeholder?: string; label: string; max?: number }) {
-    return <input aria-label={label} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value.slice(0, max))} className="h-9 w-full rounded-control border border-border bg-surface px-3 text-body text-fg placeholder:text-fg-faint" />;
+    return <input aria-label={label} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value.slice(0, max))} className="field h-9 w-full text-body" />;
 }
 
 /** Keeps a local draft while typing, commits valid https URLs (or empty). */

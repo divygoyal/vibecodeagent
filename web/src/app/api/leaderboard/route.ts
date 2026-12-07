@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { lbAdmin } from '@/lib/leaderboard/admin';
 import { DEFAULT_RANGE, RANGES, TABS } from '@/lib/leaderboard/constants';
-import type { BoardResponse } from '@/lib/leaderboard/types';
+import { previewBoard } from '@/lib/leaderboard/server';
+import type { BoardResponse, BoardTab, RangeKey } from '@/lib/leaderboard/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,6 +39,14 @@ export async function GET(req: Request) {
         },
         timeoutMs: 8_000,
     });
+    if (!res.ok || !res.data || res.data.rows.length === 0) {
+        // A development machine can read another server's public board instead (LB_PREVIEW_ORIGIN, lib/leaderboard/server.ts).
+        const preview = await previewBoard({
+            tab: tab as BoardTab, range: range as RangeKey, category: sp.get('category') ?? undefined, country: sp.get('country') ?? undefined,
+            q: sp.get('q') ?? undefined, open_to: sp.get('open_to') ?? undefined, page, page_size: pageSize,
+        });
+        if (preview) return NextResponse.json(preview, { headers: { 'Cache-Control': 'no-store' } });
+    }
     if (!res.ok || !res.data) {
         console.error('[Leaderboard] board unavailable:', res.error);
         return NextResponse.json({ tab, range, rows: [], total: 0, page, pageSize, categories: [], sponsored: [], open_slot_total: 0, updated_at: null }, { status: 200 });

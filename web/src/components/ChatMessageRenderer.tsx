@@ -185,7 +185,7 @@ const markdownComponents: Components = {
         <AnswerLink
             href={href}
             external={(h, c) => (
-                <a href={h} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-brand-text underline decoration-border-strong underline-offset-2 transition-colors hover:decoration-brand-text">
+                <a href={h} target="_blank" rel="noopener noreferrer" className="link-brand inline-flex items-center gap-1 font-semibold!">
                     {c}<ExternalLink aria-hidden className="size-3" />
                 </a>
             )}
@@ -203,14 +203,16 @@ const markdownComponents: Components = {
     ),
     li: ({ children }) => (
         <li className="flex gap-3 text-body-lg text-fg [counter-increment:answer-step]">
-            <span aria-hidden className="mt-2.5 size-1.5 shrink-0 rounded-full bg-fg-faint [ol>li>&]:hidden" />
-            <span aria-hidden className="mt-0.5 hidden size-6 shrink-0 items-center justify-center rounded-full bg-subtle text-meta font-medium text-fg-secondary tabular-nums before:content-[counter(answer-step)] [ol>li>&]:flex" />
+            {/* A bullet is the brand's lime dot; a numbered step sits on a black disc with the number in lime. */}
+            <span aria-hidden className="mt-2.5 size-1.5 shrink-0 rounded-full bg-accent-deep [ol>li>&]:hidden" />
+            <span aria-hidden className="mt-0.5 hidden size-6 shrink-0 items-center justify-center rounded-full bg-ink font-mono text-[11px] font-semibold text-[var(--tc-lime-300)] tabular-nums before:content-[counter(answer-step)] [ol>li>&]:flex" />
             <div className="min-w-0 flex-1">{highlightNumbersInChildren(children, 'li')}</div>
         </li>
     ),
     blockquote: ({ children }) => (
-        <div className="my-4 border-l-2 border-border-strong py-0.5 pl-4">
-            <div className="text-body text-fg-muted italic">{children}</div>
+        // A quoted note is the brand's lime box.
+        <div className="my-4 rounded-[14px] bg-accent-soft px-4 py-3">
+            <div className="text-body text-fg [&>p]:my-0">{children}</div>
         </div>
     ),
     hr: () => <hr className="my-6 border-border-subtle" />,
@@ -228,7 +230,7 @@ const markdownComponents: Components = {
     // count, a sparkline above a table of dates. Scrolls inside the message.
     table: ({ node, children }) => <AnswerTable node={node}>{children}</AnswerTable>,
     thead: ({ children }) => (
-        <thead className="border-b border-border-subtle bg-surface-sunken">{children}</thead>
+        <thead className="border-b border-border-subtle">{children}</thead>
     ),
     tbody: ({ children }) => <tbody className="divide-y divide-border-subtle">{children}</tbody>,
     tr: ({ children }) => <tr className="transition-colors hover:bg-subtle/50">{children}</tr>,

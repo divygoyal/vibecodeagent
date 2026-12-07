@@ -11,6 +11,7 @@ import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Select } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { Stage } from '@/components/ui/Stage';
 import { Tabs } from '@/components/ui/Tabs';
 import { siteHref } from '@/components/shell/nav';
 import { ActionList, ActionRow } from '../ActionCard';
@@ -52,6 +53,7 @@ export function ActionsPage() {
     const limit = limitFor.key === listKey ? limitFor.n : PAGE_SIZE;
     // The numbers the top 5 click tasks show (not their sort scores), so the header adds up what the rows say.
     const top5 = topClickGain(byStatus.open);
+    const highImpact = byStatus.open.filter((a) => a.impact === 'high').length;
     const loading = actions.state === 'loading';
     // Counts wait for the audit too (the list does not), so a count never jumps from 16 to 18 or disagrees with the Overview.
     const counting = loading || (actions.state !== 'error' && !settled);
@@ -63,22 +65,53 @@ export function ActionsPage() {
                 section="Actions"
                 search={!site.hasGa4}
                 both
-                source={counting ? 'Finding what to fix next…' : `${fmtFull(byStatus.open.length)} open${top5 > 0 ? ` · about +${fmtCompact(top5)} clicks a month if you finish the top 5` : ''}`}
-                actions={<Button asChild variant="secondary" icon={ClipboardCheck}><Link href={`${siteHref(site.host, 'actions')}/audit`}>Site audit</Link></Button>}
-                tabs={(
-                    <Tabs
-                        ariaLabel="Task status"
-                        value={status}
-                        onValueChange={setStatus}
-                        items={[
-                            { value: 'open', label: 'Open', count: counting ? undefined : fmtFull(byStatus.open.length) },
-                            { value: 'done', label: 'Done', count: counting ? undefined : fmtFull(byStatus.done.length) },
-                            { value: 'dismissed', label: 'Dismissed', count: counting ? undefined : fmtFull(byStatus.dismissed.length) },
-                        ]}
-                    />
-                )}
+                source={[site.hasGsc && 'Search Console', site.hasGa4 && 'Google Analytics'].filter(Boolean).join(' + ') || undefined}
+                actions={<Button asChild variant="secondary" icon={ClipboardCheck}><Link href={`${siteHref(site.host, 'search')}/audit`}>Site audit</Link></Button>}
             />
-            <div className="mb-4 flex flex-wrap items-center gap-2">
+            {/* What the open list is worth, on the ink stage: the numbers the top 5 rows show, added up. */}
+            <Stage aria-label="What the open fixes are worth" className="mb-5 flex flex-col gap-6 p-5 md:flex-row md:items-end md:justify-between md:p-7">
+                <div className="min-w-0">
+                    <p className="tc-stage-eyebrow eyebrow"><i aria-hidden className="tc-pulse" />What to fix next</p>
+                    {counting ? (
+                        <div className="mt-4 space-y-2.5" aria-busy>
+                            <Skeleton className="h-8 w-72 max-w-full" delay={0} />
+                            <Skeleton className="h-8 w-56 max-w-full" delay={0} />
+                        </div>
+                    ) : (
+                        <h2 className="tc-stage-h mt-4">
+                            {top5 > 0 ? (
+                                <>About <b>+{fmtCompact(top5)}</b> clicks a month{' '}<span className="tc-stage-h2">if you finish the top 5.</span></>
+                            ) : byStatus.open.length ? (
+                                <>{byStatus.open.length === 1 ? 'One fix is waiting.' : <><b>{fmtFull(byStatus.open.length)}</b> fixes are waiting.</>}{' '}<span className="tc-stage-h2">Ranked by what each is worth.</span></>
+                            ) : (
+                                <>Nothing to fix right now.{' '}<span className="tc-stage-h2">We keep checking.</span></>
+                            )}
+                        </h2>
+                    )}
+                    <p className="tc-stage-p mt-4">Each task says why it matters, shows the numbers behind it and gives the fix. Impact is relative to this site&apos;s own traffic.</p>
+                </div>
+                <dl className="grid shrink-0 grid-cols-3 gap-1.5">
+                    {([['Open', byStatus.open.length], ['High impact', highImpact], ['Done', byStatus.done.length]] as const).map(([label, n]) => (
+                        <div key={label} className="min-w-[6.5rem] rounded-[18px] bg-white/[0.06] px-4 py-3">
+                            <dt className="eyebrow truncate text-fg-muted">{label}</dt>
+                            <dd className="mt-1.5 text-stat-md text-fg tabular-nums">{counting ? <Skeleton className="h-8 w-10" delay={0} /> : fmtFull(n)}</dd>
+                        </div>
+                    ))}
+                </dl>
+            </Stage>
+            {/* The status tabs sit with the filters, directly over the list they change. */}
+            <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+                <Tabs
+                    ariaLabel="Task status"
+                    className="mr-1"
+                    value={status}
+                    onValueChange={setStatus}
+                    items={[
+                        { value: 'open', label: 'Open', count: counting ? undefined : fmtFull(byStatus.open.length) },
+                        { value: 'done', label: 'Done', count: counting ? undefined : fmtFull(byStatus.done.length) },
+                        { value: 'dismissed', label: 'Dismissed', count: counting ? undefined : fmtFull(byStatus.dismissed.length) },
+                    ]}
+                />
                 <Select<TypeFilter>
                     size="sm"
                     ariaLabel="Task type"
@@ -102,7 +135,7 @@ export function ActionsPage() {
             ) : null}
             {saveUnavailable ? <Banner variant="neutral" className="mb-4">Done and Dismiss can&apos;t be saved right now. Try again later.</Banner> : null}
             {loading ? (
-                <Card padding="none" className="divide-y divide-border-subtle overflow-hidden">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="px-4 py-3 md:px-5"><Skeleton className="h-9" /></div>)}</Card>
+                <div className="flex flex-col gap-2.5" aria-busy>{[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-[68px] rounded-[22px]" />)}</div>
             ) : ranked.length === 0 ? (
                 <Card padding="none">
                     <EmptyState
@@ -113,20 +146,20 @@ export function ActionsPage() {
                     />
                 </Card>
             ) : (
-                <div className="flex flex-col gap-3">
-                    <Card padding="none" className="overflow-hidden">
-                        <ActionList>
-                            {ranked.slice(0, limit).map((a) => (
-                                <ActionRow
-                                    key={a.id}
-                                    action={a}
-                                    site={{ ga4: site.ga4, gsc: site.gsc, siteHost: site.siteHost }}
-                                    canSave={!saveUnavailable}
-                                    onStatus={(s: ActionStatus, undo: ActionStatus) => void save(a, s, { undo })}
-                                />
-                            ))}
-                        </ActionList>
-                    </Card>
+                <div className="flex flex-col gap-4">
+                    <ActionList>
+                        {ranked.slice(0, limit).map((a, i) => (
+                            <ActionRow
+                                key={a.id}
+                                // The place in the ranked open list; done and dismissed tasks show their own mark.
+                                rank={status === 'open' ? i + 1 : undefined}
+                                action={a}
+                                site={{ ga4: site.ga4, gsc: site.gsc, siteHost: site.siteHost }}
+                                canSave={!saveUnavailable}
+                                onStatus={(s: ActionStatus, undo: ActionStatus) => void save(a, s, { undo })}
+                            />
+                        ))}
+                    </ActionList>
                     {ranked.length > limit ? (
                         <div className="flex justify-center">
                             <Button variant="secondary" onClick={() => setLimitFor({ key: listKey, n: limit + PAGE_SIZE })}>

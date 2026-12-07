@@ -91,6 +91,8 @@ export interface BoardResponse {
     sponsored: SponsoredCard[];
     open_slot_total: number;
     updated_at: string | null;
+    /** Set when the rows were read from another server's public board (lib/leaderboard/server.ts, LB_PREVIEW_ORIGIN). */
+    preview_origin?: string | null;
 }
 
 export interface SeriesPoint { d: string; v: number | null }

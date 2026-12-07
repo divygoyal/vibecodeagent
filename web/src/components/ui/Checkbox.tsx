@@ -4,7 +4,7 @@ import { useId, type ReactNode } from 'react';
 import { Check, Minus } from 'lucide-react';
 import { Checkbox as C, RadioGroup as R } from 'radix-ui';
 
-import { cn } from '@/lib/cn';
+import { cn, cnOver } from '@/lib/cn';
 
 export interface CheckboxProps {
     checked: boolean | 'indeterminate';
@@ -30,11 +30,13 @@ export function Checkbox({ checked, onCheckedChange, label, description, disable
             aria-label={label ? undefined : ariaLabel}
             aria-describedby={description ? `${cid}-desc` : undefined}
             className={cn(
-                'relative flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-border-strong bg-surface text-white',
-                // Touch: a 40px hit area around the 16px box (no layout change).
+                'relative flex size-[18px] shrink-0 items-center justify-center rounded-[6px] border border-border-strong bg-surface text-white',
+                // Touch: a 40px hit area around the box (no layout change).
                 'pointer-coarse:after:absolute pointer-coarse:after:-inset-3',
                 'transition-colors duration-80 data-[state=checked]:border-brand data-[state=checked]:bg-brand',
-                'data-[state=indeterminate]:border-brand data-[state=indeterminate]:bg-brand data-[state=checked]:text-brand-fg data-[state=indeterminate]:text-brand-fg',
+                'data-[state=indeterminate]:border-brand data-[state=indeterminate]:bg-brand',
+                // The tick is lime on the ink box (ink on the lime box of the dark theme), like the switch's knob.
+                'data-[state=checked]:text-[var(--tc-lime-300)] data-[state=indeterminate]:text-[var(--tc-lime-300)] dark:data-[state=checked]:text-brand-fg dark:data-[state=indeterminate]:text-brand-fg',
                 'disabled:cursor-not-allowed disabled:opacity-50',
             )}
         >
@@ -43,9 +45,9 @@ export function Checkbox({ checked, onCheckedChange, label, description, disable
             </C.Indicator>
         </C.Root>
     );
-    if (!label) return <span className={cn('inline-flex', className)}>{box}</span>;
+    if (!label) return <span className={cnOver(['inline-flex'], className)}>{box}</span>;
     return (
-        <div className={cn('flex items-start gap-2.5', className)}>
+        <div className={cnOver(['flex items-start gap-2.5'], className)}>
             <span className="pt-0.5">{box}</span>
             <span className="min-w-0">
                 <label htmlFor={cid} className={cn('block text-body text-fg', disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer')}>{label}</label>
@@ -74,7 +76,7 @@ export interface RadioGroupProps<T extends string = string> {
 export function RadioGroup<T extends string = string>({ value, onValueChange, options, ariaLabel, className }: RadioGroupProps<T>) {
     const base = useId();
     return (
-        <R.Root value={value} onValueChange={(v) => onValueChange(v as T)} aria-label={ariaLabel} className={cn('flex flex-col gap-3', className)}>
+        <R.Root value={value} onValueChange={(v) => onValueChange(v as T)} aria-label={ariaLabel} className={cnOver(['flex flex-col gap-3'], className)}>
             {options.map((o) => {
                 const rid = `${base}-${o.value}`;
                 return (
@@ -83,9 +85,9 @@ export function RadioGroup<T extends string = string>({ value, onValueChange, op
                             id={rid}
                             value={o.value}
                             disabled={o.disabled}
-                            className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border border-border-strong bg-surface data-[state=checked]:border-brand disabled:opacity-50"
+                            className="mt-px flex size-[18px] shrink-0 items-center justify-center rounded-full border border-border-strong bg-surface transition-colors duration-80 data-[state=checked]:border-brand data-[state=checked]:bg-brand disabled:opacity-50"
                         >
-                            <R.Indicator className="size-1.5 rounded-full bg-brand" />
+                            <R.Indicator className="size-2 rounded-full bg-[var(--tc-lime-300)] dark:bg-[var(--tc-gray-900)]" />
                         </R.Item>
                         <span className="min-w-0">
                             <label htmlFor={rid} className="block cursor-pointer text-body text-fg">{o.label}</label>

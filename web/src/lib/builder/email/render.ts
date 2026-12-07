@@ -10,11 +10,11 @@ import type { DigestKpi, DigestModel } from './types';
 export const esc = (s: unknown): string =>
     String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
-const INK = '#171a20';
-const MUTED = '#636b78';
-const LINE = '#e7eaee';
-const CANVAS = '#f6f7f9';
-const UP = '#12795a';
+const INK = '#0f1012';
+const MUTED = '#5c6168';
+const LINE = '#e6e8e2';
+const CANVAS = '#f2f3ef';
+const UP = '#4a7300';
 const DOWN = '#b42318';
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
@@ -56,7 +56,7 @@ export function reportSubject(m: DigestModel, opts: { isTest?: boolean } = {}): 
 }
 
 export function renderReportHtml(m: DigestModel, o: ReportRenderOptions): string {
-    const accent = safeColor(m.accent, '#0d3a2c');
+    const accent = safeColor(m.accent, '#0f1012');
     const pages = m.pages.map((p) => `
 <tr><td style="padding:18px 24px 4px 24px;">
 ${m.pages.length > 1 ? `<div style="font:600 15px/20px ${FONT};color:${INK};margin:0 0 6px 0;">${esc(p.title)}</div>` : ''}
@@ -124,12 +124,12 @@ export function renderConfirmHtml(m: ConfirmModel): string {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px;">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border:1px solid ${LINE};border-radius:14px;">
 <tr><td style="padding:24px;">
-<div style="font:600 12px/16px ${FONT};color:#0d3a2c;letter-spacing:.04em;text-transform:uppercase;">${esc(BRAND_NAME)}</div>
+<div style="font:600 12px/16px ${FONT};color:#0f1012;letter-spacing:.04em;text-transform:uppercase;">${esc(BRAND_NAME)}</div>
 <div style="font:700 20px/26px ${FONT};color:${INK};margin-top:6px;">Do you want to get this report by email?</div>
 <p style="font:400 15px/22px ${FONT};color:${INK};margin:12px 0 0 0;"><strong>${esc(m.ownerEmail)}</strong> set up an email report of the dashboard <strong>${esc(m.dashboardName)}</strong> and added your address. ${esc(m.scheduleText)}</p>
 <p style="font:400 14px/21px ${FONT};color:${MUTED};margin:10px 0 0 0;">Nothing is sent to you until you say yes. If you do not know ${esc(m.ownerEmail)}, choose No.</p>
 <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:18px;"><tr>
-<td style="padding-right:10px;"><a href="${esc(m.confirmUrl)}" style="display:inline-block;background:#0d3a2c;color:#ffffff;font:600 14px/20px ${FONT};text-decoration:none;padding:11px 20px;border-radius:9px;">Yes, send me the report</a></td>
+<td style="padding-right:10px;"><a href="${esc(m.confirmUrl)}" style="display:inline-block;background:#0f1012;color:#ffffff;font:600 14px/20px ${FONT};text-decoration:none;padding:11px 20px;border-radius:9px;">Yes, send me the report</a></td>
 <td><a href="${esc(m.declineUrl)}" style="display:inline-block;background:#ffffff;color:${INK};font:600 14px/20px ${FONT};text-decoration:none;padding:10px 20px;border-radius:9px;border:1px solid ${LINE};">No</a></td>
 </tr></table>
 <p style="font:400 12px/18px ${FONT};color:${MUTED};margin:18px 0 0 0;">You get this one message only. The links open a page where you confirm your choice.</p>

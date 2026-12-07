@@ -9,11 +9,12 @@ import type { EmbedPayload } from './types';
 export type BadgeVariant = 'minimal' | 'rank' | 'stats' | 'live';
 export type BadgeTheme = 'light' | 'dark';
 
-export type Palette = Record<'bg' | 'border' | 'fg' | 'muted' | 'brand' | 'brandBg' | 'up' | 'down' | 'spark' | 'live', string>;
+/** `brand` is text (the verified line, the number); `tick` on `tickBg` is the verified disc; `tile` is the mark's tile. */
+export type Palette = Record<'bg' | 'border' | 'fg' | 'muted' | 'brand' | 'tickBg' | 'tick' | 'tile' | 'up' | 'down' | 'spark' | 'live', string>;
 
 export const PALETTE: Record<'light' | 'dark', Palette> = {
-    light: { bg: '#ffffff', border: '#dde1e7', fg: '#171a20', muted: '#636b78', brand: '#157459', brandBg: '#ebfbf4', up: '#157f3c', down: '#c92a2a', spark: '#5b4fe0', live: '#1f906f' },
-    dark: { bg: '#15171c', border: '#2c3139', fg: '#edeff2', muted: '#858d98', brand: '#78d3b1', brandBg: '#0d3a2c', up: '#5fd08a', down: '#ff7b7b', spark: '#8f86ff', live: '#43b28e' },
+    light: { bg: '#ffffff', border: '#d8dbd3', fg: '#0f1012', muted: '#5c6168', brand: '#4a7300', tickBg: '#0f1012', tick: '#c8f169', tile: '#0f1012', up: '#4a7300', down: '#c92a2a', spark: '#0f1012', live: '#7ab317' },
+    dark: { bg: '#131417', border: '#30343a', fg: '#f2f3ef', muted: '#8b9098', brand: '#c8f169', tickBg: '#c8f169', tick: '#0f1408', tile: '#262930', up: '#b6e65a', down: '#ff7b7b', spark: '#c8f169', live: '#c8f169' },
 };
 
 export const FONT = '-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif';
@@ -35,7 +36,7 @@ function sparkPath(values: Array<number | null>, x: number, y: number, w: number
 }
 
 function check(c: Palette, cx: number, cy: number): string {
-    return `<circle cx="${cx}" cy="${cy}" r="12" fill="${c.brandBg}"/><path d="M${cx - 5} ${cy} l3.6 3.6 l6.4 -7" fill="none" stroke="${c.brand}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+    return `<circle cx="${cx}" cy="${cy}" r="12" fill="${c.tickBg}"/><path d="M${cx - 5} ${cy} l3.6 3.6 l6.4 -7" fill="none" stroke="${c.tick}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
 
 export function badgeSvg(opts: {

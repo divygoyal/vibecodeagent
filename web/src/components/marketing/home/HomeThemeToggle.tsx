@@ -9,13 +9,13 @@ import {
     DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger,
 } from '@/components/ui/DropdownMenu';
 
-/** On the home page nothing saved means "follow the device" (homeTheme.ts), so the menu shows System then. */
+/** Nothing saved means light (homeTheme.ts: light by default), so the menu shows Light then; System is a choice. */
 function readHomePreference(): ThemePreference {
     try {
         const v = window.localStorage.getItem(THEME_STORAGE_KEY);
-        return v === 'light' || v === 'dark' ? v : 'system';
+        return v === 'dark' || v === 'system' ? v : 'light';
     } catch {
-        return 'system';
+        return 'light';
     }
 }
 
@@ -33,7 +33,7 @@ const LABEL = { light: 'Light', dark: 'Dark', system: 'System' } as const;
 
 /** Light / Dark / System for the home page. Saved with the app's theme, so the dashboard follows the same choice. */
 export function HomeThemeToggle() {
-    const pref = useSyncExternalStore(subscribe, readHomePreference, () => 'system' as ThemePreference);
+    const pref = useSyncExternalStore(subscribe, readHomePreference, () => 'light' as ThemePreference);
     const Icon = ICON[pref];
     return (
         <DropdownMenu>

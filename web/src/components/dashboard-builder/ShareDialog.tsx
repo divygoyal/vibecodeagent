@@ -128,7 +128,7 @@ export function ShareDialog({ open, onOpenChange, dashboardId, doc, share, views
                                         </div>
                                     ) : pwOpen || !share.hasPassword ? (
                                         <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (pw.length >= 6) { void put({ password: pw }, 'Password set').then(() => { setPw(''); setPwOpen(false); }); } }}>
-                                            <input type="password" aria-label="Password" placeholder="At least 6 characters" value={pw} onChange={(e) => setPw(e.target.value)} minLength={6} className="h-9 min-w-0 flex-1 rounded-control border border-border bg-surface px-3 text-body text-fg" />
+                                            <input type="password" aria-label="Password" placeholder="At least 6 characters" value={pw} onChange={(e) => setPw(e.target.value)} minLength={6} className="field h-9 min-w-0 flex-1 text-body" />
                                             <Button type="submit" variant="secondary" disabled={pw.length < 6 || busy}>Set</Button>
                                         </form>
                                     ) : null}
@@ -218,10 +218,10 @@ export function ShareDialog({ open, onOpenChange, dashboardId, doc, share, views
                     toast.success('Appearance saved');
                 }}>
                     <label className="block space-y-1.5"><span className="text-body-sm font-medium text-fg">Company name</span>
-                        <input value={company} onChange={(e) => setCompany(e.target.value.slice(0, 120))} className="h-9 w-full rounded-control border border-border bg-surface px-3 text-body text-fg" />
+                        <input value={company} onChange={(e) => setCompany(e.target.value.slice(0, 120))} className="field h-9 w-full text-body" />
                     </label>
                     <label className="block space-y-1.5"><span className="text-body-sm font-medium text-fg">Logo URL (https)</span>
-                        <input value={logo} onChange={(e) => setLogo(e.target.value.trim())} placeholder="https://…/logo.png" className="h-9 w-full rounded-control border border-border bg-surface px-3 text-body text-fg" />
+                        <input value={logo} onChange={(e) => setLogo(e.target.value.trim())} placeholder="https://…/logo.png" className="field h-9 w-full text-body" />
                     </label>
                     <Switch checked={doc.theme.badge.show} onCheckedChange={(v) => { onDocChange({ ...doc, theme: { ...doc.theme, badge: { show: v } } }); void put({ badge: v }); }} label="Show “Made with TrafficClaw”" description="Free either way." />
                     <p className="text-meta text-fg-muted">Metric colours stay the same in every theme so they mean the same everywhere.</p>

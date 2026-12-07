@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { Tooltip as T } from 'radix-ui';
 
-import { cn } from '@/lib/cn';
+import { cnOver } from '@/lib/cn';
 
 /**
  * Mount once near the root (app/providers.tsx does). Open delay 300ms, 0ms when
@@ -40,11 +40,11 @@ export function Tooltip({ content, children, side = 'top', align = 'center', dis
                     align={align}
                     sideOffset={6}
                     collisionPadding={8}
-                    className={cn(
-                        'tc-ui z-90 max-w-60 rounded-md bg-inverse px-2 py-1 text-meta font-medium text-fg-inverse',
+                    className={cnOver([
+                        // The brand's tip: an ink chip with rounded corners and a deep shadow.
+                        'tc-ui z-90 max-w-64 rounded-[10px] bg-inverse px-2.5 py-1.5 text-meta font-semibold text-fg-inverse shadow-popover',
                         'animate-fade-in select-none',
-                        className,
-                    )}
+                    ], className)}
                 >
                     {content}
                 </T.Content>

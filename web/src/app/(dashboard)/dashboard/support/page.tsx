@@ -172,8 +172,8 @@ export default function SupportPage() {
                 {/* Conversation */}
                 <Card as="section" padding="none" aria-label="Conversation with support" className="flex h-[calc(100dvh-16rem)] min-h-[460px] max-h-[720px] flex-col overflow-hidden">
                     <div className="flex items-center gap-3 border-b border-border-subtle px-4 py-3">
-                        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-subtle text-fg-muted">
-                            <LifeBuoy aria-hidden size={20} strokeWidth={1.75} />
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-ink text-[var(--tc-lime-300)]">
+                            <LifeBuoy aria-hidden size={18} strokeWidth={1.75} />
                         </span>
                         <div className="min-w-0">
                             <h2 className="text-title-sm text-fg">{BRAND_NAME} support</h2>
@@ -211,8 +211,8 @@ export default function SupportPage() {
                     <div className="border-t border-border-subtle p-3">
                         <div
                             className={cn(
-                                'flex items-end gap-2 rounded-card border bg-surface px-3 py-2 transition-colors duration-120',
-                                tooLong ? 'border-down' : 'border-border focus-within:border-border-strong',
+                                'flex items-end gap-2 rounded-[20px] border bg-surface py-2 pr-2 pl-3.5 shadow-xs transition-[border-color,box-shadow] duration-120',
+                                tooLong ? 'border-down' : 'border-border focus-within:border-fg focus-within:ring-4 focus-within:ring-subtle-strong/70',
                             )}
                         >
                             <label htmlFor="support-composer" className="sr-only">Message to support</label>
@@ -234,14 +234,13 @@ export default function SupportPage() {
                                 className="max-h-40 min-h-6 flex-1 resize-none bg-transparent py-1 text-body-lg text-fg outline-none placeholder:text-fg-faint disabled:opacity-60"
                             />
                             <Button
-                                variant="primary"
+                                variant="accent"
                                 iconOnly
                                 icon={ArrowUp}
                                 aria-label="Send message"
                                 onClick={() => void handleSend()}
                                 disabled={!canSend}
                                 loading={sending}
-                                className="size-9 rounded-full"
                             />
                         </div>
                         <div className="mt-1.5 flex items-center justify-between gap-3 px-1 text-meta">
@@ -294,13 +293,13 @@ function OptionCard({ href, onClick, icon: Icon, title, subtitle, external }: {
 }) {
     const inner = (
         <Card padding="sm" interactive className="group flex items-center gap-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-subtle text-fg-muted">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-ink text-[var(--tc-lime-300)]">
                 <Icon aria-hidden size={16} strokeWidth={1.75} />
             </span>
             <span className="min-w-0 flex-1">
-                <span className="block text-body font-medium text-fg">{title}</span>
+                <span className="block text-body font-bold text-fg">{title}</span>
                 {/* Wraps to a second line rather than cutting itself off in the 300px side column. */}
-                <span className="line-clamp-2 block text-body-sm text-fg-muted [overflow-wrap:anywhere]">{subtitle}</span>
+                <span className="line-clamp-2 text-body-sm text-fg-muted [overflow-wrap:anywhere]">{subtitle}</span>
             </span>
             <ArrowRight aria-hidden size={16} className="shrink-0 text-fg-muted transition-transform duration-120 group-hover:translate-x-0.5 group-hover:text-fg" />
         </Card>
@@ -335,7 +334,7 @@ function ConversationStream({ messages, sending }: { messages: SupportMessage[];
 function DaySeparator({ iso }: { iso: string | null }) {
     return (
         <div className="my-4 flex items-center justify-center first:mt-0">
-            <span className="rounded-full bg-subtle px-2.5 py-0.5 text-caption text-fg-muted">{dayLabel(iso)}</span>
+            <span className="eyebrow rounded-full bg-subtle px-2.5 py-1 text-fg-muted">{dayLabel(iso)}</span>
         </div>
     );
 }
@@ -351,17 +350,19 @@ function Bubble({ msg, grouped, isLastInGroup, pending, delivered }: {
     return (
         <div className={cn('flex animate-fade-in', isUser ? 'justify-end' : 'justify-start', grouped ? 'mt-0.5' : 'mt-3')}>
             <div className={cn('flex max-w-[82%] flex-col sm:max-w-[70%]', isUser ? 'items-end' : 'items-start')}>
-                {!grouped && !isUser ? <div className="mb-1 px-1 text-meta text-fg-muted">{BRAND_NAME} support</div> : null}
+                {!grouped && !isUser ? <div className="eyebrow mb-1.5 px-1 text-fg-muted">{BRAND_NAME} support</div> : null}
                 <div
                     className={cn(
-                        'whitespace-pre-wrap break-words rounded-card px-3.5 py-2 text-body-lg',
-                        isUser ? 'bg-subtle-strong text-fg' : 'border border-border-subtle bg-surface text-fg shadow-xs',
+                        'whitespace-pre-wrap break-words px-4 py-2.5 text-body-lg',
+                        isUser
+                            ? 'rounded-[20px_20px_6px_20px] bg-ink text-white'
+                            : 'rounded-[20px_20px_20px_6px] border border-border-subtle bg-surface text-fg shadow-card',
                     )}
                 >
                     {msg.content}
                 </div>
                 {isLastInGroup ? (
-                    <div className={cn('mt-1 flex items-center gap-1 px-1 text-caption text-fg-muted tabular-nums', isUser && 'flex-row-reverse')}>
+                    <div className={cn('num mt-1 flex items-center gap-1 px-1 text-[10.5px] text-fg-muted', isUser && 'flex-row-reverse')}>
                         <span>{formatTime(msg.created_at)}</span>
                         {isUser ? (
                             pending ? <Loader2 aria-label="Sending" className="size-3 animate-spin" />

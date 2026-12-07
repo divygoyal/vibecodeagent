@@ -1,6 +1,7 @@
 // Lets plain `node --test` import src/**/*.ts through the "@/" alias and extensionless
 // relative imports (Node strips the types; this only fixes module resolution).
 import { register } from 'node:module';
+import { fileURLToPath } from 'node:url';
 
 register('data:text/javascript,' + encodeURIComponent(`
 import { existsSync } from 'node:fs';
@@ -34,5 +35,6 @@ export async function resolve(specifier, context, nextResolve) {
 `));
 
 function path_src() {
-    return new URL('../src', import.meta.url).pathname;
+    // fileURLToPath, not .pathname: on Windows the pathname is "/C:/…", which no file API accepts.
+    return fileURLToPath(new URL('../src', import.meta.url));
 }

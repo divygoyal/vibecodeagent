@@ -1,53 +1,54 @@
 /* =====================================================================
-   TrafficClaw tokens v1 (web/src/styles/tokens.css)
+   TrafficClaw tokens v2 (web/src/styles/tokens.css)
+   Lime on ink: warm paper greys, black for filled controls, one lime accent.
    ===================================================================== */
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /* ---------- 1. Raw palette (never use directly in components) ---------- */
 :root {
-  /* Cool gray, light UI */
+  /* Warm paper gray, light UI */
   --tc-gray-0:   #ffffff;
-  --tc-gray-25:  #fbfbfc;
-  --tc-gray-50:  #f6f7f9;
-  --tc-gray-100: #eff1f4;
-  --tc-gray-150: #e7eaee;
-  --tc-gray-200: #dde1e7;
-  --tc-gray-300: #c6ccd5;
-  --tc-gray-400: #8a919c;
-  --tc-gray-500: #636b78;
-  --tc-gray-600: #4b5361;
-  --tc-gray-700: #363c47;
-  --tc-gray-800: #22262d;
-  --tc-gray-900: #171a20;
-  --tc-gray-950: #0e1014;
+  --tc-gray-25:  #f9faf6;
+  --tc-gray-50:  #f2f3ef;
+  --tc-gray-100: #eceee8;
+  --tc-gray-150: #e6e8e2;
+  --tc-gray-200: #d8dbd3;
+  --tc-gray-300: #c3c7bd;
+  --tc-gray-400: #8b9096;
+  --tc-gray-500: #5c6168;
+  --tc-gray-600: #4a4f56;
+  --tc-gray-700: #33373d;
+  --tc-gray-800: #1f2226;
+  --tc-gray-900: #0f1012;
+  --tc-gray-950: #0a0b0d;
 
   /* Night gray, dark UI */
-  --tc-night-0:   #0b0c0f;  /* canvas */
-  --tc-night-50:  #15171c;  /* surface (cards) */
-  --tc-night-100: #1b1e23;  /* raised (menus, popovers) */
-  --tc-night-150: #1f2228;  /* subtle fill, skeleton */
-  --tc-night-200: #23272e;  /* border subtle, chart grid */
-  --tc-night-250: #262a31;  /* hover fill */
-  --tc-night-300: #2c3139;  /* border */
-  --tc-night-400: #3a404a;  /* border strong */
-  --tc-night-500: #5f6672;  /* faint text (disabled only) */
-  --tc-night-600: #858d98;  /* muted text */
-  --tc-night-700: #aeb4be;  /* secondary text */
-  --tc-night-900: #edeff2;  /* primary text */
+  --tc-night-0:   #0a0b0d;  /* canvas */
+  --tc-night-50:  #131417;  /* surface (cards) */
+  --tc-night-100: #1a1c20;  /* raised (menus, popovers) */
+  --tc-night-150: #1d1f24;  /* subtle fill, skeleton */
+  --tc-night-200: #23262b;  /* border subtle, chart grid */
+  --tc-night-250: #262930;  /* hover fill */
+  --tc-night-300: #30343a;  /* border */
+  --tc-night-400: #3e434b;  /* border strong */
+  --tc-night-500: #666b73;  /* faint text (disabled only) */
+  --tc-night-600: #8b9098;  /* muted text */
+  --tc-night-700: #a9adb4;  /* secondary text */
+  --tc-night-900: #f2f3ef;  /* primary text */
 
-  /* Brand: Pine (OKLCH hue 168) */
-  --tc-pine-50:  #ebfbf4;
-  --tc-pine-100: #d4f6e8;
-  --tc-pine-200: #aeead2;
-  --tc-pine-300: #78d3b1;
-  --tc-pine-400: #43b28e;
-  --tc-pine-500: #1f906f;
-  --tc-pine-600: #157459;
-  --tc-pine-700: #125e47;
-  --tc-pine-800: #0e4b39;
-  --tc-pine-900: #0d3a2c;
-  --tc-pine-950: #07241a;
+  /* Accent: Lime */
+  --tc-lime-50:  #f6fce8;
+  --tc-lime-100: #eff9d5;
+  --tc-lime-200: #e0f4ac;
+  --tc-lime-300: #c8f169;  /* the accent */
+  --tc-lime-400: #a9d93f;
+  --tc-lime-500: #7ab317;
+  --tc-lime-600: #5f8f0c;
+  --tc-lime-700: #4a7300;  /* text on light, 5.6:1 on white */
+  --tc-lime-800: #3a5a00;
+  --tc-lime-900: #1c2a06;
+  --tc-lime-950: #0f1408;  /* text on the accent */
 
   /* Layout constants (same in both themes) */
   --tc-sidebar-w: 248px;
@@ -78,7 +79,7 @@
   --tc-subtle:         var(--tc-gray-100);  /* hover fill, segmented track, skeleton */
   --tc-subtle-strong:  var(--tc-gray-150);  /* pressed fill */
   --tc-inverse:        var(--tc-gray-900);  /* tooltip background */
-  --tc-overlay:        rgb(14 16 20 / 0.45);
+  --tc-overlay:        rgb(15 16 18 / 0.42); /* behind dialogs and drawers, with a 4px blur */
 
   /* Borders */
   --tc-border-subtle: var(--tc-gray-150);
@@ -95,28 +96,47 @@
   --tc-fg-faint:     var(--tc-gray-400);   /* 3.2:1, placeholders and disabled only */
   --tc-fg-inverse:   #ffffff;
 
-  /* Brand */
-  --tc-brand:         var(--tc-pine-900);  /* primary button, selected segment, switch on */
-  --tc-brand-hover:   var(--tc-pine-800);
-  --tc-brand-fg:      #ffffff;             /* text on brand, 12.7:1 */
-  --tc-brand-text:    var(--tc-pine-600);  /* prose links, brand text, 5.7:1 */
-  --tc-brand-soft:    var(--tc-pine-50);   /* active nav item, selected row */
-  --tc-brand-soft-fg: var(--tc-pine-700);  /* text/icon on brand-soft, 7.2:1 */
-  --tc-focus:         var(--tc-pine-500);  /* focus ring, 4.0:1 */
+  /* Brand: filled controls are ink; lime is the accent */
+  --tc-brand:         var(--tc-gray-900);  /* primary button, selected segment, switch on */
+  --tc-brand-hover:   #2a2d32;
+  --tc-brand-fg:      #ffffff;             /* text on brand, 19:1 */
+  --tc-brand-text:    var(--tc-lime-700);  /* prose links, brand text, 5.6:1 */
+  --tc-brand-soft:    var(--tc-lime-100);  /* active nav item, selected row */
+  --tc-brand-soft-fg: var(--tc-lime-800);  /* text/icon on brand-soft, 7.4:1 */
+  --tc-focus:         var(--tc-lime-700);  /* focus ring, 5.6:1 on white, 3.4:1 on ink */
+
+  /* Accent (lime fills) and ink (black cards, tiles, frames) */
+  --tc-accent:        var(--tc-lime-300);
+  --tc-accent-hover:  #bde85a;
+  --tc-accent-fg:     var(--tc-lime-950);  /* text on the accent, 14:1 */
+  --tc-accent-soft:   var(--tc-lime-100);
+  --tc-accent-text:   var(--tc-lime-700);
+  --tc-accent-deep:   var(--tc-lime-500);  /* marks and underlines on light surfaces */
+  --tc-ink:           var(--tc-gray-900);
+  --tc-ink-raised:    #17191c;
+  --tc-ink-fg:        #f3f3ef;
+  --tc-ink-fg-2:      #b9bcc6;             /* 9.9:1 on ink */
+  --tc-ink-fg-3:      #868b97;             /* 5.6:1 on ink */
+  --tc-ink-line:      rgb(255 255 255 / 0.1);
 
   /* Semantic */
-  --tc-up:        #157f3c;  --tc-up-soft:   #e8f6ec;   /* text 5.1:1, on soft 4.6:1 */
-  --tc-down:      #c92a2a;  --tc-down-soft: #fdecec;   /* 5.5:1, on soft 4.8:1 */
-  --tc-warn:      #a15c00;  --tc-warn-soft: #fff4e0;   /* 5.2:1, on soft 4.8:1 */
-  --tc-info:      #2457c5;  --tc-info-soft: #eaf0fd;   /* 6.5:1, on soft 5.7:1 */
+  /* The palette is lime, black, white and greys. Red and amber appear only where they mean "falling / stopped" or
+     "waiting". There is no blue: a note that is neither is set in lime, like a good one. */
+  --tc-up:        #4a7300;  --tc-up-soft:   #eff9d5;   /* text 5.6:1, on soft 5.2:1, on subtle 4.8:1 */
+  --tc-down:      #b4291f;  --tc-down-soft: #fde6e3;   /* 6.3:1, on soft 5.3:1 */
+  --tc-warn:      #8a5b04;  --tc-warn-soft: #fdf2dc;   /* 6.0:1, on soft 5.3:1 */
+  --tc-info:      #4a7300;  --tc-info-soft: #eff9d5;   /* a plain note: the lime of "good" */
   --tc-star:      #e5a50a;                              /* favourite star fill (icon only) */
+  --tc-glow:      rgb(200 241 105 / 0.22);              /* the lime light in the corner of the app canvas */
+  --tc-grain:     0.02;                                 /* paper grain over the canvas */
 
-  /* Metric map (validated, see 2.3). Marks only, never text. */
-  --tc-m-clicks:      #1f5bd6;
+  /* Metric map. Marks only, never text. The two lead metrics carry the brand: clicks (Search Console) is ink,
+     users (Analytics) is deep lime; the rest keep the validated categorical hues (see 2.3). */
+  --tc-m-clicks:      #0f1012;
   --tc-m-impressions: #b77be6;
   --tc-m-ctr:         #0e9c8b;
   --tc-m-position:    #e8710a;
-  --tc-m-users:       #5b4fe0;
+  --tc-m-users:       #5f8f0c;
   --tc-m-sessions:    #0b8fb8;
   --tc-m-pageviews:   #db3f8a;
   --tc-m-conversions: #c2410c;
@@ -127,6 +147,9 @@
   --tc-cat-1: #2a78d6;  --tc-cat-2: #eb6834;  --tc-cat-3: #1baf7a;  --tc-cat-4: #eda100;
   --tc-cat-5: #e87ba4;  --tc-cat-6: #008300;  --tc-cat-7: #6250d6;  --tc-cat-8: #e34948;
   --tc-cat-other: var(--tc-gray-400);
+  /* Parts of one whole (the device split: desktop, mobile, tablet, the rest): the brand's three fills, not the series
+     palette. Each part is labelled where it sits, so the fills only have to tell neighbours apart. */
+  --tc-part-1: var(--tc-gray-900);  --tc-part-2: var(--tc-lime-300);  --tc-part-3: var(--tc-gray-300);  --tc-part-4: var(--tc-gray-200);
 
   /* Chart chrome */
   --tc-chart-grid:   var(--tc-gray-100);
@@ -138,11 +161,12 @@
   --tc-heatbar:        12%;   /* table heat-bar opacity */
 
   /* Elevation */
-  --tc-shadow-xs:         0 1px 2px rgb(16 19 26 / 0.05);
-  --tc-shadow-card:       0 1px 2px rgb(16 19 26 / 0.04), 0 1px 3px rgb(16 19 26 / 0.04);
-  --tc-shadow-card-hover: 0 2px 4px rgb(16 19 26 / 0.04), 0 8px 20px -6px rgb(16 19 26 / 0.10);
-  --tc-shadow-popover:    0 4px 8px -2px rgb(16 19 26 / 0.06), 0 12px 32px -8px rgb(16 19 26 / 0.16);
-  --tc-shadow-modal:      0 4px 12px -4px rgb(16 19 26 / 0.08), 0 24px 64px -12px rgb(16 19 26 / 0.28);
+  --tc-shadow-xs:         0 1px 2px rgb(15 16 18 / 0.05);
+  --tc-shadow-card:       0 1px 2px rgb(15 16 18 / 0.04), 0 18px 36px -28px rgb(15 16 18 / 0.22);
+  --tc-shadow-card-hover: 0 2px 4px rgb(15 16 18 / 0.05), 0 22px 40px -24px rgb(15 16 18 / 0.30);
+  --tc-shadow-popover:    0 4px 8px -2px rgb(15 16 18 / 0.06), 0 18px 40px -16px rgb(15 16 18 / 0.28);
+  --tc-shadow-modal:      0 40px 90px -30px rgb(15 16 18 / 0.5);
+  --tc-shadow-frame:      0 44px 80px -44px rgb(15 16 18 / 0.6);
 }
 
 /* ---------- 3. Semantic tokens: DARK ---------- */
@@ -168,27 +192,41 @@
   --tc-fg-faint:     var(--tc-night-500);  /* 3.1:1 on surface, placeholders and disabled only (fg-muted: 4.75:1+) */
   --tc-fg-inverse:   var(--tc-gray-900);
 
-  /* Filled brand states keep the deep pine of light mode (round 2, critique D1):
-     pastel mint (pine-300) was the loudest thing on every dark page. */
-  --tc-brand:         var(--tc-pine-600);
-  --tc-brand-hover:   var(--tc-pine-500);
-  --tc-brand-fg:      #ffffff;             /* 5.6:1 on brand */
-  --tc-brand-text:    var(--tc-pine-300);  /* 10:1 */
-  --tc-brand-soft:    rgb(120 211 177 / 0.12);
-  --tc-brand-soft-fg: var(--tc-pine-200);
-  --tc-focus:         var(--tc-pine-400);  /* 6.8:1 */
+  /* On dark, filled brand states are lime with ink text (a black button would vanish). */
+  --tc-brand:         var(--tc-lime-300);
+  --tc-brand-hover:   #d6f58c;
+  --tc-brand-fg:      var(--tc-lime-950);  /* 14:1 on brand */
+  --tc-brand-text:    var(--tc-lime-300);  /* 14:1 */
+  --tc-brand-soft:    rgb(200 241 105 / 0.12);
+  --tc-brand-soft-fg: var(--tc-lime-300);
+  --tc-focus:         var(--tc-lime-300);
 
-  --tc-up:   #3fbf6f;  --tc-up-soft:   rgb(63 191 111 / 0.14);
-  --tc-down: #f87171;  --tc-down-soft: rgb(248 113 113 / 0.14);
-  --tc-warn: #f5b041;  --tc-warn-soft: rgb(245 176 65 / 0.14);
-  --tc-info: #7aa7ff;  --tc-info-soft: rgb(122 167 255 / 0.14);
+  --tc-accent:        var(--tc-lime-300);
+  --tc-accent-hover:  #d6f58c;
+  --tc-accent-fg:     var(--tc-lime-950);
+  --tc-accent-soft:   rgb(200 241 105 / 0.12);
+  --tc-accent-text:   var(--tc-lime-300);
+  --tc-accent-deep:   var(--tc-lime-300);
+  --tc-ink:           var(--tc-night-150);
+  --tc-ink-raised:    var(--tc-night-250);
+  --tc-ink-fg:        #f2f3ef;
+  --tc-ink-fg-2:      #b9bcc6;
+  --tc-ink-fg-3:      #8b9098;
+  --tc-ink-line:      rgb(255 255 255 / 0.1);
+
+  --tc-up:   #b6e65a;  --tc-up-soft:   rgb(200 241 105 / 0.14);
+  --tc-down: #ff8a7f;  --tc-down-soft: rgb(255 107 93 / 0.14);
+  --tc-warn: #f5c463;  --tc-warn-soft: rgb(245 185 69 / 0.14);
+  --tc-info: #b6e65a;  --tc-info-soft: rgb(200 241 105 / 0.14);
   --tc-star: #f2b824;
+  --tc-glow:  rgb(200 241 105 / 0.06);
+  --tc-grain: 0.04;
 
-  --tc-m-clicks:      #2a66db;
+  --tc-m-clicks:      #c8f169;
   --tc-m-impressions: #ae79d3;
   --tc-m-ctr:         #159e8d;
   --tc-m-position:    #e26e0d;
-  --tc-m-users:       #645fdf;
+  --tc-m-users:       #f2f3ef;
   --tc-m-sessions:    #149ac4;
   --tc-m-pageviews:   #d14186;
   --tc-m-conversions: #e25500;
@@ -198,6 +236,7 @@
   --tc-cat-1: #3987e5;  --tc-cat-2: #d95926;  --tc-cat-3: #199e70;  --tc-cat-4: #c98500;
   --tc-cat-5: #d55181;  --tc-cat-6: #008300;  --tc-cat-7: #9085e9;  --tc-cat-8: #e66767;
   --tc-cat-other: var(--tc-night-500);
+  --tc-part-1: var(--tc-lime-300);  --tc-part-2: rgb(255 255 255 / 0.82);  --tc-part-3: var(--tc-night-500);  --tc-part-4: var(--tc-night-400);
 
   --tc-chart-grid:   var(--tc-night-200);
   --tc-chart-axis:   var(--tc-night-300);
@@ -208,7 +247,8 @@
   --tc-heatbar:        12%;   /* 18% before round 2: pink bars turned into maroon slabs */
 
   --tc-shadow-xs:         0 1px 2px rgb(0 0 0 / 0.4);
-  --tc-shadow-card:       inset 0 1px 0 rgb(255 255 255 / 0.03);
+  --tc-shadow-card:       inset 0 1px 0 rgb(255 255 255 / 0.035);
+  --tc-shadow-frame:      0 44px 80px -44px rgb(0 0 0 / 0.9);
   --tc-shadow-card-hover: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 8px 24px -8px rgb(0 0 0 / 0.6);
   --tc-shadow-popover:    0 0 0 1px rgb(255 255 255 / 0.06), 0 16px 40px -8px rgb(0 0 0 / 0.7);
   --tc-shadow-modal:      0 0 0 1px rgb(255 255 255 / 0.06), 0 32px 80px -12px rgb(0 0 0 / 0.8);
@@ -243,6 +283,19 @@
   --color-brand-soft-fg: var(--tc-brand-soft-fg);
   --color-focus: var(--tc-focus);
 
+  --color-accent: var(--tc-accent);
+  --color-accent-hover: var(--tc-accent-hover);
+  --color-accent-fg: var(--tc-accent-fg);
+  --color-accent-soft: var(--tc-accent-soft);
+  --color-accent-text: var(--tc-accent-text);
+  --color-accent-deep: var(--tc-accent-deep);
+  --color-ink: var(--tc-ink);
+  --color-ink-raised: var(--tc-ink-raised);
+  --color-ink-fg: var(--tc-ink-fg);
+  --color-ink-fg-2: var(--tc-ink-fg-2);
+  --color-ink-fg-3: var(--tc-ink-fg-3);
+  --color-ink-line: var(--tc-ink-line);
+
   --color-up: var(--tc-up);       --color-up-soft: var(--tc-up-soft);
   --color-down: var(--tc-down);   --color-down-soft: var(--tc-down-soft);
   --color-warn: var(--tc-warn);   --color-warn-soft: var(--tc-warn-soft);
@@ -276,13 +329,15 @@
   --shadow-card-hover: var(--tc-shadow-card-hover);
   --shadow-popover: var(--tc-shadow-popover);
   --shadow-modal: var(--tc-shadow-modal);
+  --shadow-frame: var(--tc-shadow-frame);
 }
 
 /* ---------- 5. Tailwind theme: static scales ---------- */
 @theme {
-  /* Fonts come from next/font (Geist, Geist_Mono) in app/layout.tsx */
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  /* Fonts come from next/font (Plus Jakarta Sans, Bricolage Grotesque, JetBrains Mono) in app/layout.tsx */
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-bricolage), var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
   /* Type scale: size / line-height / tracking / weight */
   --text-caption: 0.6875rem;   --text-caption--line-height: 1rem;      --text-caption--letter-spacing: 0.02em;   --text-caption--font-weight: 500;   /* 11/16 */
@@ -291,25 +346,26 @@
   --text-body: 0.875rem;       --text-body--line-height: 1.25rem;                                                                                   /* 14/20 app default */
   --text-body-lg: 1rem;        --text-body-lg--line-height: 1.5rem;                                                                                 /* 16/24 marketing default */
   --text-lead: 1.125rem;       --text-lead--line-height: 1.75rem;                                                                                   /* 18/28 marketing subtitle */
-  --text-title-sm: 0.9375rem;  --text-title-sm--line-height: 1.375rem;  --text-title-sm--font-weight: 600;  --text-title-sm--letter-spacing: -0.005em; /* 15/22 card title */
-  --text-title: 1.125rem;      --text-title--line-height: 1.625rem;     --text-title--font-weight: 600;     --text-title--letter-spacing: -0.01em;     /* 18/26 section */
-  --text-heading: 1.5rem;      --text-heading--line-height: 2rem;       --text-heading--font-weight: 600;   --text-heading--letter-spacing: -0.02em;   /* 24/32 page title */
-  --text-heading-lg: 1.875rem; --text-heading-lg--line-height: 2.25rem; --text-heading-lg--font-weight: 600; --text-heading-lg--letter-spacing: -0.025em; /* 30/36 */
-  --text-display-sm: 2.25rem;  --text-display-sm--line-height: 2.5rem;  --text-display-sm--font-weight: 600; --text-display-sm--letter-spacing: -0.03em;  /* 36/40 */
-  --text-display: 3rem;        --text-display--line-height: 3.25rem;    --text-display--font-weight: 600;   --text-display--letter-spacing: -0.035em;  /* 48/52 */
-  --text-display-lg: 3.75rem;  --text-display-lg--line-height: 4rem;    --text-display-lg--font-weight: 600; --text-display-lg--letter-spacing: -0.04em; /* 60/64 */
-  --text-stat-sm: 1.0625rem;   --text-stat-sm--line-height: 1.5rem;     --text-stat-sm--font-weight: 600;   --text-stat-sm--letter-spacing: -0.01em;   /* 17/24 card numbers */
-  --text-stat: 1.5rem;         --text-stat--line-height: 1.875rem;      --text-stat--font-weight: 600;      --text-stat--letter-spacing: -0.02em;      /* 24/30 KPI tile */
-  --text-stat-lg: 2rem;        --text-stat-lg--line-height: 2.375rem;   --text-stat-lg--font-weight: 600;   --text-stat-lg--letter-spacing: -0.025em;  /* 32/38 hero KPI */
-  --text-stat-xl: 3rem;        --text-stat-xl--line-height: 3.25rem;    --text-stat-xl--font-weight: 600;   --text-stat-xl--letter-spacing: -0.035em;  /* 48/52 realtime, profile hero */
+  --text-title-sm: 1rem;       --text-title-sm--line-height: 1.375rem;  --text-title-sm--font-weight: 700;  --text-title-sm--letter-spacing: -0.02em;  /* 16/22 small card title, display face */
+  --text-title: 1.125rem;      --text-title--line-height: 1.625rem;     --text-title--font-weight: 700;     --text-title--letter-spacing: -0.025em;     /* 18/26 section */
+  --text-heading: 1.5rem;      --text-heading--line-height: 2rem;       --text-heading--font-weight: 600;   --text-heading--letter-spacing: -0.035em;   /* 24/32 page title */
+  --text-heading-lg: 1.875rem; --text-heading-lg--line-height: 2.25rem; --text-heading-lg--font-weight: 600; --text-heading-lg--letter-spacing: -0.04em; /* 30/36 */
+  --text-display-sm: 2.25rem;  --text-display-sm--line-height: 2.5rem;  --text-display-sm--font-weight: 600; --text-display-sm--letter-spacing: -0.045em;  /* 36/40 */
+  --text-display: 3rem;        --text-display--line-height: 3.25rem;    --text-display--font-weight: 600;   --text-display--letter-spacing: -0.05em;  /* 48/52 */
+  --text-display-lg: 3.75rem;  --text-display-lg--line-height: 4rem;    --text-display-lg--font-weight: 600; --text-display-lg--letter-spacing: -0.05em; /* 60/64 */
+  --text-stat-sm: 1.0625rem;   --text-stat-sm--line-height: 1.5rem;     --text-stat-sm--font-weight: 800;   --text-stat-sm--letter-spacing: -0.03em;   /* 17/24 card numbers */
+  --text-stat: 1.5rem;         --text-stat--line-height: 1.875rem;      --text-stat--font-weight: 800;      --text-stat--letter-spacing: -0.04em;      /* 24/30 KPI tile */
+  --text-stat-md: 1.75rem;     --text-stat-md--line-height: 2rem;       --text-stat-md--font-weight: 800;   --text-stat-md--letter-spacing: -0.045em;  /* 28/32 tiles on the app pages */
+  --text-stat-lg: 2rem;        --text-stat-lg--line-height: 2.375rem;   --text-stat-lg--font-weight: 800;   --text-stat-lg--letter-spacing: -0.045em;  /* 32/38 hero KPI */
+  --text-stat-xl: 3rem;        --text-stat-xl--line-height: 3.25rem;    --text-stat-xl--font-weight: 800;   --text-stat-xl--letter-spacing: -0.05em;  /* 48/52 realtime, profile hero */
 
   /* Semantic radii (use these, not rounded-lg/xl, in new code) */
-  --radius-badge: 6px;     /* badges, kbd, small chips */
-  --radius-control: 10px;  /* buttons, inputs, selects, menu items use rounded-md (6px) */
-  --radius-popover: 12px;  /* menus, popovers, tooltips-card, toasts */
-  --radius-card: 16px;     /* cards, chart cards, portfolio cards */
-  --radius-modal: 16px;    /* modals, drawers (inner corners) */
-  --radius-panel: 24px;    /* marketing feature panels, browser frames */
+  --radius-badge: 7px;     /* badges, kbd, small chips */
+  --radius-control: 12px;  /* buttons, inputs, selects, menu items use rounded-md (6px) */
+  --radius-popover: 14px;  /* menus, popovers, tooltips-card, toasts */
+  --radius-card: 24px;     /* cards, chart cards, portfolio cards */
+  --radius-modal: 26px;    /* modals and drawers, which float clear of the screen edge */
+  --radius-panel: 28px;    /* marketing feature panels, the black window frame */
 
   /* Easing */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);    /* hover, colour, small moves */
@@ -329,6 +385,7 @@
   --animate-progress: tc-progress 1.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   --animate-live-dot: tc-live-dot 2s ease-in-out infinite;
   --animate-marquee: tc-marquee 150s linear infinite;
+  --animate-rise: tc-rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 /* Keyframes live outside @theme so they are always emitted (the skeleton utility uses one directly) */
@@ -340,6 +397,7 @@
 @keyframes tc-drawer-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
 @keyframes tc-drawer-in-left { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
 @keyframes tc-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes tc-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes tc-progress { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 @keyframes tc-live-dot {
   0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--tc-up) 35%, transparent); }
@@ -360,9 +418,14 @@
   /* App base size lives on .tc-root (AppShell, styleguide) so legacy and marketing pages keep 16px. */
   .tc-root { font-size: 0.875rem; line-height: 1.25rem; color: var(--tc-fg); }
   *, ::before, ::after { border-color: var(--tc-border-subtle); }
-  :focus-visible { outline: 2px solid var(--tc-focus); outline-offset: 2px; border-radius: 4px; }
+  /* The ring follows the element's own corners (no border-radius here, or a pill turns square on focus). */
+  :focus-visible { outline: 2px solid var(--tc-focus); outline-offset: 2px; }
   ::selection { background: color-mix(in oklab, var(--tc-focus) 22%, transparent); }
   table, .tabular { font-variant-numeric: tabular-nums; }
+  /* Headings and section titles are set in the display face. Utilities (font-sans, font-mono) still win. */
+  :where([class*="text-display"], [class*="text-heading"], [class~="text-title"], [class~="md:text-title"], [class~="sm:text-title"], [class~="text-title-sm"]) {
+    font-family: var(--font-display);
+  }
   code, kbd, pre, samp { font-family: var(--font-mono); }
   @media (max-width: 767px) { :root { --tc-page-px: 16px; } }
   @media (prefers-reduced-motion: reduce) {
@@ -371,7 +434,187 @@
   }
 }
 
-/* ---------- 7. Small helpers ---------- */
+/* ---------- 7. Tile scopes ---------- */
+/* Content on a black tile (.tc-on-ink) or a lime tile (.tc-on-accent) reads these text, delta and lead-metric
+   colours instead of the page's, so the same components (MetricTile, MetricDelta, Sparkline) work on both without a
+   second set of classes. The --color-* aliases are computed on :root, so the ones a tile uses are declared again. */
+.tc-on-ink {
+  --tc-fg: #ffffff;
+  --tc-fg-secondary: var(--tc-ink-fg-2);
+  --tc-fg-muted: var(--tc-ink-fg-3);
+  --tc-up: #b6e65a;
+  --tc-down: #ff8a7f;
+  --tc-m-users: var(--tc-lime-300);
+  --tc-m-clicks: var(--tc-lime-300);
+  --tc-spark-fill-top: 22%;
+  --tc-subtle: rgb(255 255 255 / 0.1);          /* skeletons and soft fills on the black tile */
+  --tc-subtle-strong: rgb(255 255 255 / 0.17);
+}
+.tc-on-accent {
+  --tc-fg: var(--tc-lime-950);         /* 14:1 on the accent */
+  --tc-fg-secondary: #2c3d0a;          /* 9:1 */
+  --tc-fg-muted: #3d5212;              /* 6.7:1 */
+  --tc-up: #24380a;                    /* the arrow carries the direction; both stay dark on lime */
+  --tc-down: #8a1c1c;                  /* 7:1 */
+  --tc-m-clicks: var(--tc-lime-950);
+  --tc-m-users: var(--tc-lime-950);
+  --tc-spark-fill-top: 14%;
+  --tc-subtle: rgb(15 20 8 / 0.1);              /* skeletons and soft fills on the lime tile */
+  --tc-subtle-strong: rgb(15 20 8 / 0.18);
+}
+.tc-on-ink, .tc-on-accent { color: var(--tc-fg); }
+
+/* A scope that changes --tc-* tokens below the root (the tile scopes above, the ink stage of components/ui/Stage)
+   declares the Tailwind aliases again: `--color-x: var(--tc-x)` is resolved on :root, so charts and inline styles
+   that read var(--color-x) would otherwise keep the page's colours inside the scope. Same list as section 4. */
+.tc-on-ink, .tc-on-accent, .tc-stage {
+  --color-canvas: var(--tc-canvas);
+  --color-surface: var(--tc-surface);
+  --color-surface-raised: var(--tc-surface-raised);
+  --color-surface-sunken: var(--tc-surface-sunken);
+  --color-subtle: var(--tc-subtle);
+  --color-subtle-strong: var(--tc-subtle-strong);
+  --color-inverse: var(--tc-inverse);
+  --color-border-subtle: var(--tc-border-subtle);
+  --color-border: var(--tc-border);
+  --color-border-strong: var(--tc-border-strong);
+  --color-fg: var(--tc-fg);
+  --color-fg-secondary: var(--tc-fg-secondary);
+  --color-fg-muted: var(--tc-fg-muted);
+  --color-fg-faint: var(--tc-fg-faint);
+  --color-fg-inverse: var(--tc-fg-inverse);
+  --color-brand: var(--tc-brand);
+  --color-brand-hover: var(--tc-brand-hover);
+  --color-brand-fg: var(--tc-brand-fg);
+  --color-brand-text: var(--tc-brand-text);
+  --color-brand-soft: var(--tc-brand-soft);
+  --color-brand-soft-fg: var(--tc-brand-soft-fg);
+  --color-focus: var(--tc-focus);
+  --color-accent: var(--tc-accent);
+  --color-accent-hover: var(--tc-accent-hover);
+  --color-accent-fg: var(--tc-accent-fg);
+  --color-accent-soft: var(--tc-accent-soft);
+  --color-accent-text: var(--tc-accent-text);
+  --color-accent-deep: var(--tc-accent-deep);
+  --color-up: var(--tc-up);       --color-up-soft: var(--tc-up-soft);
+  --color-down: var(--tc-down);   --color-down-soft: var(--tc-down-soft);
+  --color-warn: var(--tc-warn);   --color-warn-soft: var(--tc-warn-soft);
+  --color-info: var(--tc-info);   --color-info-soft: var(--tc-info-soft);
+  --color-m-clicks: var(--tc-m-clicks);
+  --color-m-impressions: var(--tc-m-impressions);
+  --color-m-ctr: var(--tc-m-ctr);
+  --color-m-position: var(--tc-m-position);
+  --color-m-users: var(--tc-m-users);
+  --color-m-sessions: var(--tc-m-sessions);
+  --color-m-pageviews: var(--tc-m-pageviews);
+  --color-m-conversions: var(--tc-m-conversions);
+  --color-m-revenue: var(--tc-m-revenue);
+  --color-m-ai: var(--tc-m-ai);
+  --color-cat-1: var(--tc-cat-1);  --color-cat-2: var(--tc-cat-2);
+  --color-cat-3: var(--tc-cat-3);  --color-cat-4: var(--tc-cat-4);
+  --color-cat-5: var(--tc-cat-5);  --color-cat-6: var(--tc-cat-6);
+  --color-cat-7: var(--tc-cat-7);  --color-cat-8: var(--tc-cat-8);
+  --color-cat-other: var(--tc-cat-other);
+  --color-chart-grid: var(--tc-chart-grid);
+  --color-chart-axis: var(--tc-chart-axis);
+  --color-chart-tick: var(--tc-chart-tick);
+  --color-chart-cursor: var(--tc-chart-cursor);
+}
+
+/* ---------- 8. The app canvas ---------- */
+/* The signed-in app sits on paper with the lime light in the bottom-right corner and a fine grain over it, and its
+   numbers line up everywhere (tabular figures). Outside Tailwind's layers on purpose: it replaces `bg-canvas`. */
+.tc-app {
+  background: radial-gradient(900px 520px at 104% 108%, var(--tc-glow), transparent 60%), var(--tc-canvas);
+  background-attachment: fixed;
+  font-variant-numeric: tabular-nums;
+}
+.tc-app::before {
+  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: var(--tc-grain);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---------- 9. Small helpers ---------- */
+/* These four are presets of several properties, so they live in the components layer: any single utility on the same
+   element (a text size, a weight, a line height, a colour) wins over them, whatever the order of the stylesheet.
+   As @utility they sat in the utilities layer, where `eyebrow leading-[1.5]` was a coin toss. They take no variants. */
+@layer components {
+  /* The small capital label over a number, a section or a page title ("CLICKS", "WHAT CHANGED"), as on the home page. */
+  .eyebrow {
+    font-family: var(--font-sans);
+    font-size: 0.65625rem;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    /* A button does not inherit text-transform by default: a sortable column head would drop out of the capitals. */
+    & button { text-transform: inherit; }
+  }
+  /* A small figure in a list, a table or a chip (a count, a rank, a date): the mono face, so columns of them align
+     and read as data. Big figures (tiles, headlines) stay in the sans at weight 800. */
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+  /* The lime marker under a word of a title ("acmeanalytics.example Traffic"). On the dark theme the word is lime. */
+  .marker {
+    font-weight: 800;
+    padding: 0 0.12em;
+    background: linear-gradient(transparent 58%, var(--tc-lime-300) 58%, var(--tc-lime-300) 92%, transparent 92%);
+    &:where([data-theme="dark"], [data-theme="dark"] *) {
+      background: none;
+      padding: 0;
+      color: var(--tc-lime-300);
+    }
+  }
+  /* A text field (input, textarea, select): white with a hairline and 12px corners; while typing the border goes ink
+     with a soft halo, as in the search box and Ask. Height, width and text size come from utilities on the element. */
+  .field {
+    border: 1px solid var(--tc-border);
+    border-radius: var(--radius-control);
+    background-color: var(--tc-surface);
+    padding-inline: 0.75rem;
+    color: var(--tc-fg);
+    box-shadow: var(--tc-shadow-xs);
+    transition: border-color 120ms, box-shadow 120ms;
+    &::placeholder { color: var(--tc-fg-faint); }
+    &:hover { border-color: var(--tc-border-strong); }
+    &:focus, &:focus-visible {
+      border-color: var(--tc-fg);
+      box-shadow: 0 0 0 4px color-mix(in oklab, var(--tc-subtle-strong) 70%, transparent);
+      outline: none;
+    }
+    &[aria-invalid="true"] { border-color: var(--tc-down); }
+    &:disabled { cursor: not-allowed; opacity: 0.5; }
+  }
+  /* A link in running text or at the foot of a card: ink, bold, with the thick lime underline. */
+  .link-brand {
+    font-weight: 700;
+    color: var(--tc-fg);
+    text-decoration: underline;
+    text-decoration-color: var(--tc-accent-deep);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+    &:hover { text-decoration-color: var(--tc-fg); }
+  }
+}
+/* A block that rises into place when the page opens; `--d` (0, 1, 2 ...) staggers the blocks of a page. */
+@utility reveal {
+  animation: var(--animate-rise);
+  animation-delay: calc(var(--d, 0) * 70ms);
+}
+/* The column of a page: its blocks rise in one after another (header, stage, tiles, cards), 70ms apart. */
+@utility stagger {
+  & > * { animation: var(--animate-rise); }
+  & > :nth-child(2) { animation-delay: 70ms; }
+  & > :nth-child(3) { animation-delay: 140ms; }
+  & > :nth-child(4) { animation-delay: 210ms; }
+  & > :nth-child(5) { animation-delay: 280ms; }
+  & > :nth-child(6) { animation-delay: 350ms; }
+  & > :nth-child(n+7) { animation-delay: 420ms; }
+}
 /* Skeleton: a flat block for the first second, then a soft sweep (round 2,
    critique 2.6): fast loads never see motion, slow ones see progress. */
 @utility skeleton {

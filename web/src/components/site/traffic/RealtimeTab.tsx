@@ -5,12 +5,14 @@ import Link from 'next/link';
 import { useMemo } from 'react';
 import NumberFlow from '@number-flow/react';
 
+import { cn } from '@/lib/cn';
 import { fmtFull } from '@/lib/format';
 import { METRICS } from '@/lib/metrics';
 import { BarList } from '@/components/charts/BarList';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { Stage } from '@/components/ui/Stage';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { siteHref } from '@/components/shell/nav';
 import { TabbedCard } from '../breakdown/TabbedCard';
@@ -64,7 +66,7 @@ function LiveList({ rows }: { rows: RealtimeLiveRow[] | null | undefined }) {
                 const place = r.city && r.city !== '(not set)' ? `${r.city}, ${geoLabel(r.country)}` : geoLabel(r.country);
                 return (
                     <li key={`${r.minutesAgo}-${r.code}-${r.city}-${r.device}-${r.page}-${i}`} className="flex min-h-11 items-center gap-3 border-t border-border-subtle py-1.5 first:border-t-0">
-                        <span className="flex size-5 shrink-0 items-center justify-center"><FlagIcon code={r.code} /></span>
+                        <span className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-[7px] bg-subtle px-0.5 text-fg-secondary"><FlagIcon code={r.code} /></span>
                         <span className="min-w-0 flex-1">
                             <span className="block truncate text-body-sm text-fg" title={r.page}>{r.page}</span>
                             <span className="flex items-center gap-1.5 text-meta text-fg-muted">
@@ -98,50 +100,54 @@ export function TrafficRealtimeTab() {
     if (q.state === 'error') return <LoadError error={q.error} onRetry={q.mutate} />;
     const updated = d ? new Date(d.fetchedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : null;
     return (
-        <div className="flex flex-col gap-4">
-            <Card padding="none" className="overflow-hidden">
+        <div className="stagger flex flex-col gap-4">
+            {/* The live view on the ink stage of the home page: the map lit in lime, the count as the big figure, one bar
+                per minute with the current minute in lime. */}
+            <Stage as="div" mono aria-label="Live now">
                 <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-                    <div className="min-w-0 p-4 md:p-5 lg:border-r lg:border-border-subtle">
+                    <div className="min-w-0 p-4 md:p-6 lg:border-r lg:border-white/10">
                         {d ? (
                             values.size ? (
                                 <GeoChoropleth values={values} color={METRICS.users.color} format={fmtFull} label="Active users" markers={[...values.keys()]} aspect={2.1} showLegend={false} />
                             ) : <EmptyState variant="inline" title="No active users with a known country" description="The map lights up when people are on the site." />
-                        ) : <Skeleton className="aspect-[2.1] w-full rounded-md" />}
+                        ) : <Skeleton className="aspect-[2.1] w-full rounded-md" delay={0} />}
                     </div>
-                    <div className="flex min-w-0 flex-col gap-5 border-t border-border-subtle p-4 md:p-5 lg:border-t-0">
+                    <div className="flex min-w-0 flex-col justify-between gap-7 border-t border-white/10 p-5 md:p-6 lg:border-t-0">
                         <div>
-                            <p className="flex items-center gap-2 text-body-sm text-fg-secondary">
-                                <span aria-hidden className="size-2 rounded-full bg-up animate-live-dot" /> Active users, last 30 minutes
-                            </p>
+                            <p className="tc-stage-eyebrow eyebrow"><i aria-hidden className="tc-pulse" />Live · last 30 minutes</p>
                             {d ? (
-                                <p className="mt-1 text-stat-xl text-fg tabular-nums" aria-live="polite">
-                                    <NumberFlow value={d.activeUsers} />
+                                <p className="mt-3.5 flex items-baseline gap-2.5" aria-live="polite">
+                                    <b className="text-[68px] leading-[0.9] font-extrabold tracking-[-0.055em] text-white tabular-nums"><NumberFlow value={d.activeUsers} /></b>
+                                    <span className="text-body-sm text-fg-secondary">active {d.activeUsers === 1 ? 'user' : 'users'}</span>
                                 </p>
-                            ) : <Skeleton className="mt-2 h-12 w-28" />}
-                            <p className="mt-1 text-meta text-fg-muted">Updates every 30 seconds{updated ? ` · last at ${updated}` : ''}</p>
+                            ) : <Skeleton className="mt-3.5 h-[61px] w-32" delay={0} />}
+                            <p className="mt-3 text-[12.5px] text-fg-muted">Updates every 30 seconds{updated ? <> · last at <span className="num text-fg-secondary">{updated}</span></> : ''}</p>
                         </div>
                         <div className="min-w-0">
-                            <p className="mb-2 text-meta text-fg-muted">Users per minute</p>
-                            <div className="flex h-20 items-end gap-[2px]" role="img" aria-label={d ? `Users per minute over the last 30 minutes, peak ${max}` : 'Loading'}>
-                                {(d?.perMinute ?? Array.from({ length: 30 }, () => 0)).map((n, i) => (
+                            <p className="eyebrow mb-3 text-fg-muted">Users per minute</p>
+                            <div className="flex h-24 items-end gap-[3px]" role="img" aria-label={d ? `Users per minute over the last 30 minutes, peak ${max}` : 'Loading'}>
+                                {(d?.perMinute ?? Array.from({ length: 30 }, () => 0)).map((n, i, all) => (
                                     <Tooltip key={i} content={`${29 - i === 0 ? 'Now' : `${29 - i} min ago`}: ${n} ${n === 1 ? 'user' : 'users'}`}>
                                         <span
                                             tabIndex={-1}
-                                            className="block min-w-0 flex-1 rounded-t-[3px]"
-                                            style={{ height: `${d ? Math.max(2, (n / max) * 100) : 6}%`, maxWidth: 24, background: d ? METRICS.users.color : 'var(--color-subtle)' }}
+                                            className={cn(
+                                                'block min-w-0 flex-1 rounded-[3px] transition-[height,background-color] duration-500 ease-enter',
+                                                d && i === all.length - 1 ? 'bg-accent' : 'bg-white/20 hover:bg-white/45',
+                                            )}
+                                            style={{ height: `${d ? Math.max(3, (n / max) * 100) : 6}%`, maxWidth: 24 }}
                                         />
                                     </Tooltip>
                                 ))}
                             </div>
-                            <div className="mt-1 flex justify-between text-caption text-fg-muted"><span>30 min ago</span><span>Now</span></div>
+                            <div className="mt-2 flex justify-between text-[10.5px]"><span className="num text-fg-muted">30 min ago</span><span className="num text-accent">Now</span></div>
                         </div>
                     </div>
                 </div>
-            </Card>
+            </Stage>
             <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
                 <Card as="section" aria-label="Recent activity">
                     <div className="mb-2">
-                        <h3 className="text-title-sm text-fg">Recent activity</h3>
+                        <h3 className="text-title text-fg">Recent activity</h3>
                         <p className="text-meta text-fg-muted">Last 30 minutes, newest first. GA4 reports active users in groups (minute, place, device, page), not individual visitors.</p>
                     </div>
                     <LiveList rows={d ? d.live : undefined} />

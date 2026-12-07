@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { Menu, Search, Sparkles } from 'lucide-react';
 
 import { cn } from '@/lib/cn';
+import { FEATURES } from '@/lib/features';
 import { Button } from '@/components/ui/Button';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { AlertsBell } from './AlertsBell';
@@ -79,11 +80,22 @@ export function Topbar() {
                 </ol>
             </nav>
             <div className="flex shrink-0 items-center gap-1 md:gap-2">
+                {/* From lg up search is a field you can see (it opens the command palette); below that, an icon. */}
+                <button
+                    type="button"
+                    onClick={openCommandPalette}
+                    aria-label="Search"
+                    className="tc-control hidden h-9 w-56 items-center gap-2 rounded-full border border-border bg-surface pr-2 pl-3.5 text-left text-body-sm text-fg-muted shadow-xs transition-colors duration-120 hover:border-border-strong hover:text-fg lg:flex xl:w-64"
+                >
+                    <Search aria-hidden size={15} strokeWidth={2} className="stroke-keep shrink-0" />
+                    <span className="min-w-0 flex-1 truncate">Search sites and pages</span>
+                    <kbd className="rounded-[6px] border border-border px-1.5 py-0.5 font-mono text-[10.5px] leading-none font-semibold text-fg-muted">⌘K</kbd>
+                </button>
                 <Tooltip content="Search ⌘K">
-                    <Button variant="ghost" iconOnly icon={Search} aria-label="Search" onClick={openCommandPalette} />
+                    <Button variant="ghost" iconOnly icon={Search} aria-label="Search" onClick={openCommandPalette} className="lg:hidden" />
                 </Tooltip>
                 {/* One Ask AI per screen: pages whose header has its own (site pages) hide this one. */}
-                {onAsk || pageAsk ? null : (
+                {!FEATURES.ask || onAsk || pageAsk ? null : (
                     <Button asChild variant="secondary" size="sm" icon={Sparkles} className="max-sm:hidden">
                         <Link href="/dashboard/ask">Ask AI</Link>
                     </Button>

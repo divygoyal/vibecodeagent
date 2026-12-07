@@ -484,14 +484,16 @@ function AskConversation() {
                         {messages.map((msg, i) => {
                             if (msg.role === 'assistant' && !msg.content && !(msg.tools && msg.tools.length > 0)) return null;
                             const isLastAssistant = msg.role === 'assistant' && i === messages.length - 1;
+                            // The thread of the home page's Ask view: the question is an ink bubble on the right, the answer a
+                            // white card on the left, each with one tight corner towards its speaker.
                             return msg.role === 'user' ? (
-                                <div key={i} className="mb-6 flex justify-end">
-                                    <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-card bg-subtle px-4 py-2.5 text-body-lg text-fg">
+                                <div key={i} className="mb-5 flex justify-end">
+                                    <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-[20px_20px_6px_20px] bg-ink px-4 py-3 text-[15px] leading-[1.45] text-white">
                                         {msg.content}
                                     </p>
                                 </div>
                             ) : (
-                                <article key={i} aria-label="Answer" className="mb-8">
+                                <article key={i} aria-label="Answer" className="mb-8 min-w-0 rounded-[20px_20px_20px_6px] border border-border-subtle bg-surface px-4 py-4 shadow-card md:px-5">
                                     <ChatMessageRenderer
                                         content={msg.content}
                                         tools={msg.tools}

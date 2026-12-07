@@ -45,9 +45,10 @@ function textWidth(s: string, size: number, bold = false): number {
     return Math.ceil(w * size * (bold ? 1.06 : 1));
 }
 
-const MARK = (x: number, y: number, s: number, id: string) => {
+// The brand mark (same drawing as app/icon.svg): an ink tile, faint claw slashes, a lime trend line.
+const MARK = (x: number, y: number, s: number, tile: string) => {
     const k = s / 32;
-    return `<g transform="translate(${x} ${y}) scale(${k})"><defs><linearGradient id="${id}" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#43b28e"/><stop offset="1" stop-color="#0d3a2c"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#${id})"/><g stroke="rgba(0,0,0,0.28)" stroke-width="2.2" stroke-linecap="round"><line x1="8" y1="24" x2="13" y2="9"/><line x1="13" y1="24" x2="18" y2="9"/><line x1="18" y1="24" x2="23" y2="9"/></g><path d="M5 25 L11 19 L17 21 L25 10" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="25" cy="10" r="1.5" fill="#fff"/></g>`;
+    return `<g transform="translate(${x} ${y}) scale(${k})"><rect width="32" height="32" rx="8" fill="${tile}"/><g stroke="#ffffff" stroke-opacity="0.18" stroke-width="2.2" stroke-linecap="round"><line x1="8" y1="24" x2="13" y2="9"/><line x1="13" y1="24" x2="18" y2="9"/><line x1="18" y1="24" x2="23" y2="9"/></g><path d="M5 25 L11 19 L17 21 L25 10" stroke="#c8f169" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="25" cy="10" r="1.5" fill="#c8f169"/></g>`;
 };
 
 export function trafficBadgeSvg(opts: { data: EmbedPayload | null; theme: BadgeTheme; brand?: string }): string {
@@ -86,7 +87,7 @@ export function trafficBadgeSvg(opts: { data: EmbedPayload | null; theme: BadgeT
 <svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${H}" viewBox="0 0 ${w} ${H}" role="img" aria-label="${escapeXml(t.title)}">
   <title>${escapeXml(t.title)}</title>
   <rect x=".5" y=".5" width="${w - 1}" height="${H - 1}" rx="9" fill="${c.bg}" stroke="${c.border}"/>
-  ${MARK(10, 8, 16, 'tcm')}
+  ${MARK(10, 8, 16, c.tile)}
   ${parts.join('\n  ')}
 </svg>
 `;

@@ -61,7 +61,7 @@ export function cleanSpec(raw: unknown): ChartSpec | null {
     return {
         g: r.g,
         t: str(r.t, 60),
-        c: typeof r.c === 'string' && HEX.test(r.c) ? r.c : '#1f5bd6',
+        c: typeof r.c === 'string' && HEX.test(r.c) ? r.c : '#0f1012',
         v,
         ...(p ? { p } : {}),
         ...(m ? { m } : {}),

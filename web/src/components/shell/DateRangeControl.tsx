@@ -110,17 +110,18 @@ export function DateRangeControl({ searchOnly, hideCompare, className }: DateRan
                     {quick ? (
                         <Button variant="secondary" iconOnly icon={CalendarDays} aria-label="More date ranges" />
                     ) : (
+                        // A range that is not one of the quick ones is the chosen control: filled, like a chosen segment.
                         <button
                             type="button"
-                            className="inline-flex h-9 items-center gap-1.5 rounded-control bg-brand-soft px-3 text-body-sm font-medium text-brand-soft-fg transition-colors duration-120 hover:brightness-95"
+                            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-brand pr-3 pl-3.5 text-[12.5px] leading-4 font-bold text-brand-fg transition-colors duration-120 hover:bg-brand-hover"
                         >
-                            <CalendarDays aria-hidden size={16} strokeWidth={1.75} />
-                            {triggerLabel}
+                            <CalendarDays aria-hidden size={15} strokeWidth={1.75} />
+                            <span className="num font-semibold!">{triggerLabel}</span>
                             <ChevronDown aria-hidden size={14} />
                         </button>
                     )}
                 </PopoverTrigger>
-                <PopoverContent align="end" className={cn('p-1', customOpen ? 'w-auto max-w-[calc(100vw-16px)]' : 'w-72')} aria-label="Date range">
+                <PopoverContent align="end" className={cn('p-1.5', customOpen ? 'w-auto max-w-[calc(100vw-16px)]' : 'w-72')} aria-label="Date range">
                     <div className={cn(customOpen && 'md:flex')}>
                         <div className={cn(customOpen && 'md:w-60 md:border-r md:border-border-subtle')} role="listbox" aria-label="Presets">
                             {RANGE_PRESETS.filter((p) => !(searchOnly && p.ga4Only)).map((p) => {
@@ -139,7 +140,7 @@ export function DateRangeControl({ searchOnly, hideCompare, className }: DateRan
                                             setPreset(p.value);
                                             setOpen(false);
                                         }}
-                                        className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-body text-fg hover:bg-subtle"
+                                        className={cn('flex h-[34px] w-full items-center gap-2 rounded-[10px] px-2.5 text-left text-body text-fg hover:bg-subtle', active ? 'font-bold' : 'font-medium')}
                                     >
                                         <span className="flex-1">{p.label}</span>
                                         {active ? <Check aria-hidden size={16} strokeWidth={1.75} /> : null}
@@ -148,8 +149,8 @@ export function DateRangeControl({ searchOnly, hideCompare, className }: DateRan
                             })}
                             {hideCompare ? null : (
                                 <>
-                                    <div className="-mx-1 my-1 h-px bg-border-subtle" />
-                                    <p className="px-2 pt-1.5 pb-1 text-meta font-medium text-fg-muted">Compare to</p>
+                                    <div className="-mx-1.5 my-1.5 h-px bg-border-subtle" />
+                                    <p className="eyebrow px-2.5 pt-2 pb-1.5 text-fg-muted">Compare to</p>
                                     <div role="radiogroup" aria-label="Compare to">
                                         {COMPARE_OPTIONS.map((c) => (
                                             <button
@@ -158,10 +159,11 @@ export function DateRangeControl({ searchOnly, hideCompare, className }: DateRan
                                                 role="radio"
                                                 aria-checked={value.compare === c.value}
                                                 onClick={() => setCompare(c.value)}
-                                                className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-body text-fg hover:bg-subtle"
+                                                className="flex h-[34px] w-full items-center gap-2.5 rounded-[10px] px-2.5 text-left text-body font-medium text-fg hover:bg-subtle"
                                             >
-                                                <span aria-hidden className={cn('flex size-4 items-center justify-center rounded-full border', value.compare === c.value ? 'border-brand' : 'border-border-strong')}>
-                                                    {value.compare === c.value ? <span className="size-1.5 rounded-full bg-brand" /> : null}
+                                                {/* The app's radio: an ink disc with the lime dot (ui/Checkbox). */}
+                                                <span aria-hidden className={cn('flex size-[18px] items-center justify-center rounded-full border', value.compare === c.value ? 'border-brand bg-brand' : 'border-border-strong')}>
+                                                    {value.compare === c.value ? <span className="size-2 rounded-full bg-[var(--tc-lime-300)] dark:bg-[var(--tc-gray-900)]" /> : null}
                                                 </span>
                                                 {c.label}
                                             </button>
@@ -203,15 +205,34 @@ function MonthGrid({ year, month, from, to, hover, today, onPick, onHover }: {
     const end = to ?? (from && hover && hover >= from ? hover : null);
     return (
         <div className="w-[224px]">
-            <p className="mb-2 text-center text-body-sm font-medium text-fg">{fmtMonthYear(first)}</p>
+            <p className="mb-2.5 text-center text-title-sm text-fg">{fmtMonthYear(first)}</p>
             <div className="grid grid-cols-7 gap-y-0.5 text-center">
-                {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((d) => <span key={d} className="text-caption text-fg-muted">{d}</span>)}
+                {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((d) => <span key={d} className="eyebrow pb-1 text-fg-muted">{d}</span>)}
                 {Array.from({ length: offset }, (_, i) => <span key={`b${i}`} />)}
                 {Array.from({ length: daysIn }, (_, i) => {
                     const iso = isoOf(year, month, i + 1);
                     const future = iso > today;
-                    const isEdge = iso === from || iso === end;
-                    const inRange = from && end && iso > from && iso < end;
+                    const isStart = iso === from;
+                    const isEnd = iso === end;
+                    const isEdge = isStart || isEnd;
+                    const spans = Boolean(from && end && from !== end);
+                    const inRange = Boolean(from && end && iso > from && iso < end);
+                    const col = (offset + i) % 7;
+                    // One state per day, each with its own classes: cn() does not merge, so two colours on one
+                    // element would leave the stylesheet's order to pick.
+                    const band = inRange
+                        ? cn('bg-brand-soft', (col === 0 || i === 0) && 'rounded-l-full', (col === 6 || i === daysIn - 1) && 'rounded-r-full')
+                        : isEdge && spans && !(isStart && isEnd)
+                            // The band runs half-way under each end, so the two discs sit on it.
+                            ? (isStart ? 'bg-[linear-gradient(to_right,transparent_50%,var(--tc-brand-soft)_50%)]' : 'bg-[linear-gradient(to_left,transparent_50%,var(--tc-brand-soft)_50%)]')
+                            : null;
+                    const disc = isEdge
+                        ? 'bg-brand font-semibold! text-brand-fg group-hover/day:bg-brand-hover'
+                        : inRange
+                            ? 'text-brand-soft-fg group-hover/day:bg-surface/70'
+                            : future
+                                ? 'text-fg-faint' // faint-ok: future days are disabled
+                                : 'text-fg group-hover/day:bg-subtle';
                     return (
                         <button
                             key={iso}
@@ -222,14 +243,11 @@ function MonthGrid({ year, month, from, to, hover, today, onPick, onHover }: {
                             onClick={() => onPick(iso)}
                             onMouseEnter={() => onHover(iso)}
                             onMouseLeave={() => onHover(null)}
-                            className={cn(
-                                'mx-auto flex size-8 items-center justify-center rounded-md text-body-sm tabular-nums transition-colors duration-80',
-                                future ? 'text-fg-faint' : 'text-fg hover:bg-subtle', // faint-ok: future days are disabled
-                                inRange && 'rounded-none bg-brand-soft text-brand-soft-fg',
-                                isEdge && 'bg-brand text-brand-fg hover:bg-brand-hover',
-                            )}
+                            className={cn('group/day flex h-8 w-full items-center justify-center disabled:cursor-not-allowed', band)}
                         >
-                            {i + 1}
+                            <span className={cn('num flex size-8 items-center justify-center rounded-full text-[12.5px] transition-colors duration-80', disc)}>
+                                {i + 1}
+                            </span>
                         </button>
                     );
                 })}

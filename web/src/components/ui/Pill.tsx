@@ -3,13 +3,13 @@
 import type { HTMLAttributes, ReactNode } from 'react';
 import { AlertTriangle, Loader2, ShieldCheck } from 'lucide-react';
 
-import { cn } from '@/lib/cn';
+import { cn, yieldTo } from '@/lib/cn';
 import { Tooltip } from './Tooltip';
 
 export type PillTone = 'neutral' | 'brand' | 'up' | 'down' | 'warn' | 'info';
 
 const TONE: Record<PillTone, string> = {
-    neutral: 'bg-subtle text-fg-muted',
+    neutral: 'bg-subtle text-fg-secondary',
     brand: 'bg-brand-soft text-brand-soft-fg',
     up: 'bg-up-soft text-up',
     down: 'bg-down-soft text-down',
@@ -29,8 +29,7 @@ export function Pill({ tone = 'neutral', dot, icon, className, children, ...rest
     return (
         <span
             className={cn(
-                'inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-meta font-medium whitespace-nowrap',
-                TONE[tone],
+                yieldTo(cn('inline-flex h-[25px] shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[11.5px] leading-none font-bold whitespace-nowrap', TONE[tone]), className),
                 className,
             )}
             {...rest}
@@ -79,7 +78,7 @@ export function StatusPill({ status, label, progress, tooltip, onClick, classNam
         <button
             type="button"
             onClick={onClick}
-            className={cn('tap-area inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-meta font-medium transition-[filter] duration-120 hover:brightness-95', TONE[s.tone], className)}
+            className={cn(yieldTo(cn('tap-area inline-flex h-[25px] items-center gap-1.5 rounded-full px-2.5 text-[11.5px] leading-none font-bold transition-[filter] duration-120 hover:brightness-95', TONE[s.tone]), className), className)}
         >
             {dot ? <span aria-hidden className="size-1.5 rounded-full bg-current" /> : null}
             {icon}
@@ -99,7 +98,7 @@ export function VerifiedBadge({ label = 'Verified', tooltip = 'GA4 property matc
         <Tooltip content={tooltip}>
             <span
                 tabIndex={0}
-                className={cn('inline-flex h-6 items-center gap-1 rounded-full bg-brand-soft px-2.5 text-meta font-semibold text-brand-soft-fg', className)}
+                className={cn(yieldTo('inline-flex h-[25px] items-center gap-1 rounded-full bg-brand-soft px-2.5 text-[11.5px] leading-none font-bold text-brand-soft-fg', className), className)}
             >
                 <ShieldCheck aria-hidden size={14} strokeWidth={1.75} />
                 {label}

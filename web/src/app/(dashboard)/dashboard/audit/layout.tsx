@@ -8,7 +8,7 @@ import { PageSkeleton } from '@/components/shell/PageSkeleton';
 import { useCurrentSite } from '@/components/shell/useCurrentSite';
 
 /**
- * /dashboard/audit moved to /dashboard/s/<host>/actions/audit (keeps ?url=).
+ * /dashboard/audit moved to /dashboard/s/<host>/search/audit (keeps ?url=).
  * Waits for the user's own saved site; no site -> Portfolio. Never shows a demo site.
  */
 export default function AuditLegacyLayout() {
@@ -23,7 +23,7 @@ export default function AuditLegacyLayout() {
             return;
         }
         const qs = params?.toString() ?? '';
-        router.replace(`${siteHref(site.host, 'actions')}/audit${qs ? `?${qs}` : ''}`);
+        router.replace(`${siteHref(site.host, 'search')}/audit${qs ? `?${qs}` : ''}`);
     }, [loading, site, router, pathname, params]);
     return <PageSkeleton />;
 }

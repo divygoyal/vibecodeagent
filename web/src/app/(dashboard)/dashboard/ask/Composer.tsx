@@ -67,7 +67,8 @@ export function Composer({ value, onChange, onSend, textareaRef, sendDisabled, i
 
     return (
         <div>
-            <div className="tc-card rounded-card border border-border bg-surface p-3 shadow-card transition-colors duration-120 focus-within:border-border-strong">
+            {/* The brand's field: white, 20px corners, the border goes ink with a soft halo while typing; the send button is lime. */}
+            <div className="tc-card rounded-[20px] border border-border bg-surface p-3 shadow-card transition-[border-color,box-shadow] duration-120 focus-within:border-fg focus-within:ring-4 focus-within:ring-subtle-strong/70">
                 <label htmlFor="ask-composer" className="sr-only">Ask about your traffic</label>
                 <textarea
                     id="ask-composer"
@@ -83,14 +84,14 @@ export function Composer({ value, onChange, onSend, textareaRef, sendDisabled, i
                 <div className="mt-2 flex items-center justify-between gap-2">
                     <SiteChip disabled={isLoading} />
                     <Button
-                        variant="primary"
+                        variant="accent"
                         iconOnly
                         icon={ArrowUp}
                         aria-label="Send question"
                         onClick={onSend}
                         disabled={sendDisabled}
                         loading={isLoading}
-                        className="size-9 rounded-full"
+                        className="size-9 rounded-[12px]"
                     />
                 </div>
             </div>
@@ -102,7 +103,7 @@ export function Composer({ value, onChange, onSend, textareaRef, sendDisabled, i
                         <>
                             <span className="font-medium text-fg-secondary">{fmtFull(credits)}</span> {credits === 1 ? 'message' : 'messages'} left
                             {' · '}
-                            <Link href="/dashboard/plan" className="text-fg-secondary underline decoration-border-strong underline-offset-2 hover:text-fg">Get more</Link>
+                            <Link href="/dashboard/plan" className="link-brand">Get more</Link>
                         </>
                     )}
                 </p>

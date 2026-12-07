@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { signIn } from 'next-auth/react';
 import useSWR, { mutate as globalMutate } from 'swr';
@@ -8,6 +8,8 @@ import useSWR, { mutate as globalMutate } from 'swr';
 import { toast } from '@/components/ui';
 import { useDateRange } from '@/components/shell/DateRangeControl';
 import type { RangePreset } from '@/lib/dateRange';
+import type { MyEntry } from '@/lib/leaderboard/types';
+import { listingName, liveQuery, liveSites, type PortfolioLive, type SiteListing } from '@/lib/portfolio/live';
 import type { PortfolioRange, PortfolioResponse, PortfolioSite, SitePatch } from '@/lib/portfolio/types';
 import { parseFilter, parseSort, type FilterKey, type SortKey } from '@/lib/portfolio/view';
 import { DIRECTORY_KEY, DIRECTORY_STORE_KEY, PAIRS_KEY } from '@/lib/sites/siteDirectory';
@@ -45,6 +47,29 @@ async function fetcher(url: string): Promise<PortfolioResponse> {
     }
     return res.json();
 }
+
+/** The side panels' reads: a failure hides the panel, it never breaks the page. */
+async function quietJson<T>(url: string): Promise<T> {
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) throw new HttpError(res.status, `Request failed (${res.status})`);
+    return res.json() as Promise<T>;
+}
+
+interface ListingAnswer {
+    error?: string;
+    entry?: MyEntry | null;
+    entryId?: number;
+    verification?: { level?: string; message?: string };
+}
+
+async function sendListing(url: string, method: 'POST' | 'PATCH', body: Record<string, unknown>): Promise<{ res: Response; json: ListingAnswer }> {
+    const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const json = (await res.json().catch(() => ({}))) as ListingAnswer;
+    return { res, json };
+}
+
+const LEADERBOARD_KEY = '/api/leaderboard/me';
+const LEADERBOARD_PAGE = '/dashboard/leaderboard';
 
 const SITE_COOKIE = 'tc_site';
 
@@ -173,6 +198,78 @@ export function PortfolioPage() {
         }
     }, [mutate]);
 
+    // The owner's leaderboard listings: each row's Private / Public switch and the "On the leaderboard" card.
+    const ready = data?.state === 'ready';
+    const listingsSwr = useSWR<{ entries: MyEntry[] }>(ready ? LEADERBOARD_KEY : null, quietJson, { revalidateOnFocus: false, shouldRetryOnError: false });
+    const mutateListings = listingsSwr.mutate;
+    // null while loading; undefined when they could not be read (then the page shows no switch rather than a wrong one).
+    const listings = !ready ? undefined : listingsSwr.data ? listingsSwr.data.entries : listingsSwr.error ? undefined : null;
+
+    // Who is on the sites now: the largest sites with Analytics, asked about once a minute while the tab is visible.
+    const sites = data?.sites;
+    const liveFor = useMemo(() => (ready && sites ? liveSites(sites) : []), [ready, sites]);
+    const liveKey = liveFor.length ? `/api/portfolio/live?props=${liveQuery(liveFor)}` : null;
+    const liveSwr = useSWR<PortfolioLive>(liveKey, quietJson, { refreshInterval: 60_000, keepPreviousData: true, shouldRetryOnError: false, dedupingInterval: 15_000 });
+
+    /**
+     * The switch. Public: a site without a listing gets one first (the server checks ownership in Search Console and
+     * reads the first numbers), and is published only when that check passed; otherwise the draft stays private and
+     * the Leaderboard page has the steps. Private: the listing is paused, nothing is deleted.
+     */
+    const onSetPublic = useCallback(async (site: PortfolioSite, listing: SiteListing, makePublic: boolean) => {
+        const openBoard = { label: 'Open Leaderboard', onClick: () => router.push(LEADERBOARD_PAGE) };
+        try {
+            let entry = listing.entry;
+            if (makePublic && !entry) {
+                if (!site.ga4) return;
+                const created = await sendListing(LEADERBOARD_KEY, 'POST', {
+                    ga_property_id: site.ga4.property,
+                    gsc_site_url: site.gsc?.siteUrl,
+                    website_url: site.host ? `https://${site.host}` : undefined,
+                    startup_name: listingName(site),
+                });
+                // 409: this property already has a listing (made in another tab); carry on with it.
+                if (created.res.status === 409 && created.json.entryId) {
+                    const fresh = await mutateListings();
+                    entry = fresh?.entries.find((e) => e.id === created.json.entryId) ?? null;
+                } else if (!created.res.ok || !created.json.entry) {
+                    throw new Error(created.json.error || 'Could not start the listing.');
+                } else {
+                    entry = created.json.entry;
+                    if (created.json.verification?.level !== 'owner') {
+                        await mutateListings();
+                        toast.message(`${site.label} is not public yet`, {
+                            description: created.json.verification?.message || 'We could not confirm in Search Console that you own it. The Leaderboard page shows what to do.',
+                            duration: 10000,
+                            action: openBoard,
+                        });
+                        return;
+                    }
+                }
+            }
+            if (!entry) {
+                await mutateListings();
+                return;
+            }
+            const saved = await sendListing(`${LEADERBOARD_KEY}/${entry.id}`, 'PATCH', { is_paused: !makePublic });
+            if (!saved.res.ok) throw new Error(saved.json.error || 'Could not save the change.');
+            await mutateListings();
+            if (makePublic) {
+                const ranked = (saved.json.entry ?? entry).verification.ranked;
+                toast.success(`${site.label} is public`, {
+                    description: ranked ? 'It is on the leaderboard, with a dofollow link to your site.' : 'It goes live as soon as ownership is verified.',
+                    duration: 8000,
+                    action: { label: 'Edit listing', onClick: () => router.push(LEADERBOARD_PAGE) },
+                });
+            } else {
+                toast(`${site.label} is private again`, { description: 'It is off the public leaderboard. Your listing is kept.', duration: 8000 });
+            }
+        } catch (err) {
+            toast.error(err instanceof Error && err.message ? err.message : 'Could not change the listing.', { duration: 8000 });
+            await mutateListings();
+        }
+    }, [mutateListings, router]);
+
     const quietRetrying = Boolean(error) && isTransient(error) && failures < QUIET_FAILURES;
     const errorText = error && !quietRetrying ? (error instanceof Error ? error.message : 'Something went wrong') : null;
 
@@ -197,6 +294,11 @@ export function PortfolioPage() {
             onConnectGoogle={() => void signIn('google', { callbackUrl: '/dashboard' }, { prompt: 'select_account consent' })}
             onRetry={() => void mutate()}
             exportHref={`/api/portfolio/export.csv?range=${range}`}
+            listings={listings}
+            onSetPublic={onSetPublic}
+            live={liveSwr.data}
+            liveLoading={liveSwr.isLoading}
+            liveFor={liveFor}
         />
     );
 }

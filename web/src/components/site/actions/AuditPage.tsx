@@ -14,6 +14,7 @@ import { Card, CardHeader } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { Stage } from '@/components/ui/Stage';
 import { siteHref } from '@/components/shell/nav';
 import { SiteHeader } from '../SiteHeader';
 import { AskButton } from '../SiteStates';
@@ -27,12 +28,21 @@ const SEV: Record<AuditIssue['severity'], { label: string; icon: typeof Info; to
     passed: { label: 'Passed', icon: CheckCircle2, tone: 'text-up', badge: 'up' },
 };
 
+/** The line under the score: the most serious thing the checks found, from their counts. */
+function verdict(critical: number, warning: number, note: number): string {
+    const n = (count: number, one: string, many: string) => `${fmtFull(count)} ${count === 1 ? one : many}`;
+    if (critical) return `${n(critical, 'critical issue', 'critical issues')} to fix first${warning ? `, then ${n(warning, 'warning', 'warnings')}` : ''}.`;
+    if (warning) return `${n(warning, 'warning', 'warnings')} to look at${note ? ` and ${n(note, 'note', 'notes')}` : ''}. Nothing critical.`;
+    if (note) return `Nothing serious: ${n(note, 'note', 'notes')} to read.`;
+    return 'Every check passed.';
+}
+
 function normalize(u: string): string {
     const t = u.trim();
     return /^https?:\/\//i.test(t) ? t : `https://${t}`;
 }
 
-/** Audit (restyled /dashboard/audit): on-page SEO checks for one URL, plus field speed data. */
+/** Site audit (/dashboard/s/<host>/search/audit): on-page SEO checks for one URL, plus field speed data. */
 export function AuditPage() {
     const site = useSite();
     const [urlParam, setUrlParam] = useStringParam('url');
@@ -73,14 +83,20 @@ export function AuditPage() {
         return [...map.entries()];
     }, [r, filter]);
 
+    /** Checks of one severity ("passed" also trusts the report's own tally, which can be higher). */
+    const count = (s: AuditIssue['severity']) => {
+        const n = (r?.issues ?? []).filter((i) => i.severity === s).length;
+        return s === 'passed' ? Math.max(r?.summary.passed ?? 0, n) : n;
+    };
+
     return (
         <div className="flex flex-col">
-            <SiteHeader section="Audit" noRange backHref={siteHref(site.host, 'actions')} source="On-page SEO checks, fetched live from your site" />
+            <SiteHeader section="Audit" noRange backHref={siteHref(site.host, 'search')} source="On-page SEO checks, fetched live from your site" />
             <Card className="mb-4">
                 <form className="flex flex-col gap-2 sm:flex-row" onSubmit={(e) => { e.preventDefault(); void run(); }}>
                     <label htmlFor="audit-url" className="sr-only">Page to audit</label>
                     <input id="audit-url" value={input} onChange={(e) => setInput(e.target.value)} placeholder="https://your-site.com" inputMode="url"
-                        className="h-9 min-w-0 rounded-control sm:flex-1 border border-border bg-surface px-3 text-body text-fg placeholder:text-fg-faint focus-visible:outline-2 focus-visible:outline-focus" />
+                        className="field h-9 min-w-0 sm:flex-1 text-body" />
                     <Button type="submit" variant="primary" icon={Play} loading={running} disabled={!input.trim()}>{r ? 'Run a fresh audit' : 'Audit page'}</Button>
                 </form>
                 <p className="mt-2 text-meta text-fg-muted">Checks titles, meta tags, headings, links, images, structured data and response time. Results are kept for 6 hours.</p>
@@ -95,22 +111,28 @@ export function AuditPage() {
             ) : (
                 <div className="flex flex-col gap-4">
                     <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-                        <Card className="flex flex-col items-start gap-2">
-                            <p className="text-body-sm text-fg-secondary">Audit score</p>
-                            <p className="text-stat-xl text-fg tabular-nums">{r.score}<span className="text-title text-fg-muted">/100</span></p>
-                            <div className="h-2 w-full overflow-hidden rounded-full bg-subtle" role="img" aria-label={`Score ${r.score} out of 100`}>
-                                <span className={cn('block h-full rounded-full', r.score >= 80 ? 'bg-up' : r.score >= 50 ? 'bg-warn' : 'bg-down')} style={{ width: `${r.score}%` }} />
+                        {/* The score on the ink stage: the figure in lime when the page is in good shape (amber or coral
+                            when it is not), the bar under it, and what the checks found in one line. */}
+                        <Stage aria-label="Audit score" className="flex flex-col p-5 md:p-6">
+                            <p className="tc-stage-eyebrow eyebrow"><Gauge aria-hidden size={13} strokeWidth={2} className="stroke-keep text-accent" />Audit score</p>
+                            <p className="mt-4 flex items-baseline gap-1.5">
+                                <b className={cn('text-[72px] leading-[0.88] font-extrabold tracking-[-0.055em] tabular-nums', r.score >= 80 ? 'text-accent' : r.score >= 50 ? 'text-warn' : 'text-down')}>{r.score}</b>
+                                <span className="text-title text-fg-muted">/100</span>
+                            </p>
+                            <div className="mt-5 h-2 w-full overflow-hidden rounded-full bg-white/10" role="img" aria-label={`Score ${r.score} out of 100`}>
+                                <span className={cn('block h-full rounded-full', r.score >= 80 ? 'bg-accent' : r.score >= 50 ? 'bg-warn' : 'bg-down')} style={{ width: `${r.score}%` }} />
                             </div>
-                            <p className="text-meta text-fg-muted [overflow-wrap:anywhere]">{r.url} · checked {new Date(r.fetchedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</p>
-                        </Card>
+                            <p className="tc-stage-p mt-4">{verdict(count('critical'), count('warning'), count('info'))}</p>
+                            <p className="num mt-auto pt-5 text-[11px] leading-relaxed text-fg-muted [overflow-wrap:anywhere]">{r.url} · checked {new Date(r.fetchedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</p>
+                        </Stage>
                         <Card className="lg:col-span-2">
                             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                                 {(['critical', 'warning', 'info', 'passed'] as const).map((s) => {
                                     const Icon = SEV[s].icon;
                                     return (
-                                        <div key={s} className="rounded-card border border-border-subtle p-3">
-                                            <p className="flex items-center gap-1.5 text-meta text-fg-muted"><Icon aria-hidden size={14} className={SEV[s].tone} />{SEV[s].label}</p>
-                                            <p className="mt-1 text-stat text-fg">{fmtFull(s === 'passed' ? Math.max(r.summary.passed, r.issues.filter((i) => i.severity === 'passed').length) : r.issues.filter((i) => i.severity === s).length)}</p>
+                                        <div key={s} className="rounded-[18px] bg-surface-sunken px-3.5 py-3">
+                                            <p className="eyebrow flex items-center gap-1.5 text-fg-muted"><Icon aria-hidden size={13} strokeWidth={2} className={cn('stroke-keep', SEV[s].tone)} />{SEV[s].label}</p>
+                                            <p className="mt-1.5 text-stat-md text-fg tabular-nums">{fmtFull(count(s))}</p>
                                         </div>
                                     );
                                 })}
@@ -128,14 +150,14 @@ export function AuditPage() {
                                 ].map(([k, val]) => (
                                     <div key={k} className="flex min-w-0 items-baseline justify-between gap-3 border-b border-dashed border-border-subtle pb-1.5">
                                         <dt className="shrink-0 text-meta text-fg-muted">{k}</dt>
-                                        <dd className="min-w-0 truncate text-right text-body-sm text-fg tabular-nums">{val}</dd>
+                                        <dd className="num min-w-0 truncate text-right text-[12.5px] text-fg">{val}</dd>
                                     </div>
                                 ))}
                             </dl>
                             {r.meta.title || r.meta.description ? (
-                                <div className="mt-4 rounded-card bg-surface-sunken p-3">
-                                    <p className="text-meta text-fg-muted">How it may look in Google</p>
-                                    <p className="mt-1 truncate text-body text-info">{r.meta.title || '(no title)'}</p>
+                                <div className="mt-4 rounded-[18px] bg-surface-sunken px-4 py-3.5">
+                                    <p className="eyebrow text-fg-muted">How it may look in Google</p>
+                                    <p className="mt-2 truncate text-body-lg font-bold text-fg">{r.meta.title || '(no title)'}</p>
                                     <p className="line-clamp-2 text-body-sm text-fg-secondary">{r.meta.description || '(no meta description)'}</p>
                                 </div>
                             ) : null}
@@ -143,7 +165,7 @@ export function AuditPage() {
                     </div>
 
                     <Card padding="none" className="overflow-hidden">
-                        <div className="flex flex-wrap items-start justify-between gap-3 p-4 pb-0 md:p-5 md:pb-0">
+                        <div className="flex flex-wrap items-start justify-between gap-3 px-4 pt-4 md:px-5 md:pt-5">
                             <CardHeader title="Checks" description="Grouped by area, most serious first" className="mb-0" />
                             <div className="flex flex-wrap items-center gap-2">
                                 <SegmentedControl ariaLabel="Checks shown" size="sm" variant="neutral" value={filter} onChange={setFilter} options={[{ value: 'issues', label: 'Issues' }, { value: 'all', label: 'All checks' }]} />
@@ -157,21 +179,21 @@ export function AuditPage() {
                             <div className="divide-y divide-border-subtle">
                                 {groups.map(([cat, items]) => (
                                     <section key={cat} className="p-4 md:p-5">
-                                        <h3 className="mb-2 text-body-sm font-semibold text-fg">{cat}</h3>
-                                        <ul className="flex flex-col gap-2">
+                                        <h3 className="eyebrow mb-3 text-fg-muted">{cat}</h3>
+                                        <ul className="flex flex-col gap-3.5">
                                             {items.map((i) => {
                                                 const S = SEV[i.severity];
                                                 return (
                                                     <li key={i.id} className="flex items-start gap-3">
                                                         <S.icon aria-hidden size={16} className={cn('mt-0.5 shrink-0', S.tone)} />
                                                         <div className="min-w-0 flex-1">
-                                                            <p className="flex flex-wrap items-center gap-2 text-body-sm font-medium text-fg">
+                                                            <p className="flex flex-wrap items-center gap-2 text-body font-bold text-fg">
                                                                 {i.title}
                                                                 <Badge variant={S.badge}>{S.label}</Badge>
                                                                 {i.value ? <span className="text-meta font-normal text-fg-muted [overflow-wrap:anywhere]">{i.value}</span> : null}
                                                             </p>
                                                             <p className="mt-0.5 text-body-sm text-fg-secondary">{i.description}</p>
-                                                            {i.recommendation && i.severity !== 'passed' ? <p className="mt-1 text-body-sm text-fg"><span className="text-fg-muted">Fix: </span>{i.recommendation}</p> : null}
+                                                            {i.recommendation && i.severity !== 'passed' ? <p className="mt-1.5 text-body-sm text-fg"><span className="eyebrow mr-1.5 text-fg-muted">Fix</span>{i.recommendation}</p> : null}
                                                         </div>
                                                     </li>
                                                 );
@@ -218,9 +240,9 @@ function SpeedCard({ origin }: { origin: string }) {
                         {VITALS.map((v) => {
                             const m = q.data!.overview[v.key];
                             return (
-                                <div key={v.key} className="rounded-card border border-border-subtle p-3">
-                                    <p className="text-meta text-fg-muted">{v.label}</p>
-                                    <p className="mt-1 flex items-baseline gap-2"><span className="text-stat-sm text-fg">{v.fmt(m.value)}</span><Badge variant={RATING[m.rating].variant}>{RATING[m.rating].label}</Badge></p>
+                                <div key={v.key} className="rounded-[18px] bg-surface-sunken px-3.5 py-3">
+                                    <p className="eyebrow truncate text-fg-muted" title={v.label}>{v.label}</p>
+                                    <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1"><span className="text-stat-md text-fg tabular-nums">{v.fmt(m.value)}</span><Badge variant={RATING[m.rating].variant}>{RATING[m.rating].label}</Badge></p>
                                 </div>
                             );
                         })}

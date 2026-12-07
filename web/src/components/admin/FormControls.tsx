@@ -11,7 +11,7 @@ const CONTROL =
 
 export interface TextInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> {
     size?: 'sm' | 'md';
-    /** Geist Mono, for tokens and ids. */
+    /** The mono face (JetBrains Mono), for tokens and ids. */
     mono?: boolean;
 }
 

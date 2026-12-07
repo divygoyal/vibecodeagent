@@ -63,7 +63,7 @@ test('svg: both themes, valid, and no private data', () => {
     }
     assert.notEqual(light, dark);
     assert.match(light, /#ffffff/);
-    assert.match(dark, /#15171c/);
+    assert.match(dark, /#131417/);
 });
 
 test('svg: ineligible or unknown profile gets the neutral badge, not a number', () => {

@@ -40,7 +40,7 @@ export function Field({ label, hint, children, htmlFor }: { label: string; hint?
 }
 
 export function TextInput({ id, value, onChange, placeholder, multiline, rows = 4, mono }: { id?: string; value: string; onChange: (v: string) => void; placeholder?: string; multiline?: boolean; rows?: number; mono?: boolean }) {
-    const cls = cn('w-full rounded-control border border-border bg-surface px-3 text-body text-fg placeholder:text-fg-faint', mono && 'font-mono text-meta');
+    const cls = cn('field w-full text-body', mono && 'font-mono text-meta');
     return multiline
         ? <textarea id={id} value={value} rows={rows} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className={cn(cls, 'py-2')} />
         : <input id={id} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className={cn(cls, 'h-9')} />;
@@ -50,7 +50,7 @@ export function NumberInput({ id, value, onChange, min, max }: { id?: string; va
     return (
         <input id={id} type="number" value={value} min={min} max={max}
             onChange={(e) => { const n = Number(e.target.value); if (Number.isFinite(n)) onChange(Math.max(min, Math.min(max, Math.round(n)))); }}
-            className="h-9 w-24 rounded-control border border-border bg-surface px-3 text-body text-fg tabular-nums" />
+            className="field h-9 w-24 text-body tabular-nums" />
     );
 }
 

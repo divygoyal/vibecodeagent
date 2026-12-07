@@ -7,6 +7,8 @@
  */
 import { createHmac } from 'node:crypto';
 
+import { SITE_URL } from '@/lib/brand';
+
 export const SCOPE_READ = 'mcp:read';
 export const SCOPE_OFFLINE = 'offline_access';
 export const SUPPORTED_SCOPES = [SCOPE_READ, SCOPE_OFFLINE] as const;
@@ -52,6 +54,23 @@ export function issuer(): string {
 /** RFC 8707 / RFC 9728 canonical resource identifier. */
 export function resourceUrl(): string {
     return `${issuer()}/mcp`;
+}
+
+/**
+ * The MCP address to print on public pages (the home page, /ai, guides). It is this server's own endpoint, except on
+ * a server that only answers on this machine (a developer's localhost): there the page shows the live product's
+ * address (SITE_URL), because "http://localhost:3000/mcp" in a setup guide is useless to anyone reading it and no
+ * hosted AI app can reach it. The protocol itself (discovery, tokens, Connect AI in the app) keeps resourceUrl().
+ */
+export function publicMcpUrl(): string {
+    const own = issuer();
+    try {
+        const host = new URL(own).hostname.toLowerCase();
+        if (host === 'localhost' || host === '[::1]' || /^127\./.test(host) || host === '0.0.0.0') return `${SITE_URL.replace(/\/$/, '')}/mcp`;
+    } catch {
+        return `${SITE_URL.replace(/\/$/, '')}/mcp`;
+    }
+    return `${own}/mcp`;
 }
 
 export function protectedResourceMetadataUrl(): string {

@@ -1,9 +1,10 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { CheckCircle2, Info } from 'lucide-react';
 
 import { cn } from '@/lib/cn';
+import { FEATURES } from '@/lib/features';
 import { fmtFull, fmtPercent, fmtPosition } from '@/lib/format';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -39,6 +40,49 @@ function lowCtrSplit(rows: OpportunityRow[]): string {
     return `rows: ${part(queries, 'query', 'queries')}, ${part(pages, 'page', 'pages')}`;
 }
 
+/** The same split as a count of its own, for the tile's chip: "4 queries, 2 pages" or "6 queries". */
+function lowCtrCount(rows: OpportunityRow[]): string {
+    const split = lowCtrSplit(rows);
+    return split.startsWith('rows: ') ? split.slice(6) : `${fmtFull(rows.length)} ${split}`;
+}
+
+/**
+ * One kind of opportunity as a tile in the home page's tile language: the small capital label, the clicks to win as
+ * the big figure, what it means underneath. It is also the switch for the table below (the chosen tile is black,
+ * with its figure in lime), so the two numbers and the list they belong to read as one thing.
+ */
+function OpportunityTile({ label, active, onPick, count, gain, gainNote, children }: {
+    label: string; active: boolean; onPick: () => void; count: string | null; gain: number | null; gainNote: string; children: ReactNode;
+}) {
+    return (
+        <button
+            type="button"
+            aria-pressed={active}
+            onClick={onPick}
+            className={cn(
+                'flex min-w-0 flex-col items-start rounded-card border p-5 text-left',
+                'transition-[background-color,border-color,box-shadow,transform] duration-180 ease-standard',
+                'outline-offset-2 focus-visible:outline-2 focus-visible:outline-focus',
+                active
+                    ? 'tc-on-ink border-transparent bg-ink'
+                    : 'border-border-subtle bg-surface shadow-card hover:-translate-y-px hover:border-border hover:shadow-card-hover motion-reduce:hover:translate-y-0',
+            )}
+        >
+            <span className="flex w-full items-center justify-between gap-3">
+                <span className="eyebrow text-fg-muted">{label}</span>
+                {count ? <span className="num rounded-full bg-subtle px-2 py-[3px] text-[11px] text-fg-secondary">{count}</span> : null}
+            </span>
+            {gain === null ? <Skeleton className="mt-3 h-[34px] w-40" delay={0} /> : (
+                <span className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                    <b className={cn('text-[34px] leading-none font-extrabold tracking-[-0.045em] tabular-nums', active ? 'text-accent' : 'text-fg')}>+{fmtFull(gain)}</b>
+                    <span className="text-body-sm text-fg-secondary">{gainNote}</span>
+                </span>
+            )}
+            <span className="mt-3 text-meta text-pretty text-fg-muted">{children}</span>
+        </button>
+    );
+}
+
 export function OpportunitiesTab() {
     const site = useSite();
     const { searchDays } = useSiteRange();
@@ -53,18 +97,29 @@ export function OpportunitiesTab() {
     const target = fmtPercent(expectedCtr(STRIKING_TARGET), { axis: true });
     if (q.state === 'error') return <LoadError error={q.error} onRetry={q.mutate} />;
     return (
-        <div className="flex flex-col gap-4">
+        <div className="stagger flex flex-col gap-4">
+            {/* The two kinds as tiles that also pick the table below: the chosen one is the black tile with the gain in lime. */}
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                <Card padding="sm">
-                    <p className="text-body-sm font-medium text-fg">Striking distance</p>
-                    <p className="mt-0.5 text-meta text-fg-muted">Queries at position 8–20 with more impressions than your median query{q.data ? ` (${fmtFull(Math.round(q.data.medianImpressions))})` : ''}. A result at #{STRIKING_TARGET} usually gets about {target} of clicks, so a small push pays off.</p>
-                    {q.data ? <p className="mt-2 text-stat-sm text-fg">{fmtFull(q.data.striking.length)} <span className="text-body-sm font-normal text-fg-muted">queries · +{fmtFull(sum(q.data.striking))} clicks a month at #{STRIKING_TARGET}</span></p> : <Skeleton className="mt-2 h-6 w-40" />}
-                </Card>
-                <Card padding="sm">
-                    <p className="text-body-sm font-medium text-fg">Low CTR</p>
-                    <p className="mt-0.5 text-meta text-fg-muted">Pages and queries on page one with a CTR under 70% of what that position usually gets. Usually a title or snippet problem.</p>
-                    {q.data ? <p className="mt-2 text-stat-sm text-fg">{fmtFull(q.data.lowCtr.length)} <span className="text-body-sm font-normal text-fg-muted">{lowCtrSplit(q.data.lowCtr)} · +{fmtFull(sum(q.data.lowCtr))} clicks a month at the usual CTR</span></p> : <Skeleton className="mt-2 h-6 w-40" />}
-                </Card>
+                <OpportunityTile
+                    label="Striking distance"
+                    active={kind === 'striking'}
+                    onPick={() => setKind('striking')}
+                    count={q.data ? `${fmtFull(q.data.striking.length)} ${q.data.striking.length === 1 ? 'query' : 'queries'}` : null}
+                    gain={q.data ? sum(q.data.striking) : null}
+                    gainNote={`clicks a month at #${STRIKING_TARGET}`}
+                >
+                    Queries at position 8–20 with more impressions than your median query{q.data ? ` (${fmtFull(Math.round(q.data.medianImpressions))})` : ''}. A result at #{STRIKING_TARGET} usually gets about {target} of clicks, so a small push pays off.
+                </OpportunityTile>
+                <OpportunityTile
+                    label="Low CTR"
+                    active={kind === 'low_ctr'}
+                    onPick={() => setKind('low_ctr')}
+                    count={q.data ? lowCtrCount(q.data.lowCtr) : null}
+                    gain={q.data ? sum(q.data.lowCtr) : null}
+                    gainNote="clicks a month at the usual CTR"
+                >
+                    Pages and queries on page one with a CTR under 70% of what that position usually gets. Usually a title or snippet problem.
+                </OpportunityTile>
             </div>
             <BreakdownTable<OpportunityRow>
                 caption={kind === 'striking' ? 'Striking distance queries' : 'Low CTR pages and queries'}
@@ -87,7 +142,6 @@ export function OpportunitiesTab() {
                 exportName={kind === 'striking' ? 'striking-distance' : 'low-ctr'}
                 searchPlaceholder="Search"
                 onRowClick={(r) => void setDetail(`${r.target === 'page' ? 'p' : 'q'}:${r.key}`)}
-                toolbarExtra={<SegmentedControl ariaLabel="Opportunity type" size="sm" variant="neutral" value={kind} onChange={setKind} options={[{ value: 'striking', label: 'Striking distance' }, { value: 'low_ctr', label: 'Low CTR' }]} />}
                 empty={<EmptyState variant="inline" icon={CheckCircle2} title={kind === 'striking' ? 'No striking-distance queries' : 'No low-CTR pages'} description="Nothing stands out for this period." />}
                 columns={[
                     { key: 'pos', header: 'Position', format: 'position', better: 'down', value: (r) => r.position },
@@ -117,7 +171,7 @@ export function CannibalizationTab() {
     const [limit, setLimit] = useState(20);
     if (q.state === 'error') return <LoadError error={q.error} onRetry={q.mutate} />;
     return (
-        <div className="flex flex-col gap-4">
+        <div className="stagger flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="max-w-2xl text-body-sm text-fg-muted">Queries where several of your pages show up and none clearly wins. Google splits impressions between them, so each ranks lower than one strong page would. Impact is the clicks one clear page could add, against this site&apos;s own traffic, as on Actions.</p>
                 <div className="flex items-center gap-2">
@@ -144,7 +198,7 @@ export function CannibalizationTab() {
                                 <ul className="mt-3 flex flex-col gap-1.5">
                                     {c.pages.map((p) => (
                                         <li key={p.page} className="relative overflow-hidden rounded-md bg-surface-sunken">
-                                            <span aria-hidden className="absolute inset-y-0 left-0 heatbar-impressions" style={{ width: `${Math.max(1, p.share * 100)}%` }} />
+                                            <span aria-hidden className="absolute inset-y-0 left-0 heatbar-clicks" style={{ width: `${Math.max(1, p.share * 100)}%` }} />
                                             <span className="relative flex items-center justify-between gap-3 px-2.5 py-1.5 text-body-sm">
                                                 <span className="min-w-0 truncate text-fg" title={p.page}>{displayPage(pageRef(p.page), site.siteHost)}</span>
                                                 <span className="shrink-0 text-fg-secondary tabular-nums">{fmtPercent(p.share, { axis: true })} · pos {fmtPosition(p.position)}</span>
@@ -153,11 +207,11 @@ export function CannibalizationTab() {
                                     ))}
                                 </ul>
                             </div>
-                            <div className="flex items-center gap-2 border-t border-border-subtle bg-surface-sunken/60 px-4 py-2">
+                            {FEATURES.ask ? <div className="flex items-center gap-2 border-t border-border-subtle bg-surface-sunken/60 px-4 py-2">
                                 <AskButton size="sm" variant="ghost" from="seo:cannibalization" label="Ask AI which page to keep"
                                     prompt={`On ${site.siteHost ?? site.label}, ${c.pages.length} pages compete for "${c.query}": ${c.pages.slice(0, 4).map((p) => `${displayPage(pageRef(p.page), site.siteHost)} (${fmtPercent(p.share, { axis: true })} of impressions, position ${fmtPosition(p.position)})`).join(', ')}. Which page should I keep and what should I do with the others?`}
                                     site={{ ga4: site.ga4, gsc: site.gsc }} />
-                            </div>
+                            </div> : null}
                         </Card>
                     ))}
                 </div>
@@ -199,7 +253,7 @@ export function MoversTab() {
     const empty = loading ? [] : MOVERS.filter((m) => groups[m.kind].length === 0);
     const noun = dim === 'pages' ? 'pages' : 'queries';
     return (
-        <div className="flex flex-col gap-4">
+        <div className="stagger flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-body-sm text-fg-muted">Clicks now versus {dr.compareLabel.replace(/^vs /, '')}.</p>
                 <SegmentedControl ariaLabel="Movers by" size="sm" variant="neutral" value={dim} onChange={setDim} options={[{ value: 'queries', label: 'Queries' }, { value: 'pages', label: 'Pages' }]} />

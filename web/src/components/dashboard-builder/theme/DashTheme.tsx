@@ -34,7 +34,9 @@ export function dashRootProps(theme: ThemeV2, mode: Mode): DashRoot | null {
 /** A wrapper element with the theme applied (no wrapper at all for the default look). */
 export function DashThemeRoot({ theme, mode, className, style, children, extra }: { theme: ThemeV2; mode: Mode; className?: string; style?: CSSProperties; children: ReactNode; extra?: Record<string, string> }) {
     const r = dashRootProps(theme, mode);
-    if (!r) return <>{children}</>;
+    // The TrafficClaw look has no attributes of its own, but a caller's box (a thumbnail's width, a preview's frame)
+    // must still be there: without it a default-themed thumbnail spilled out of its card.
+    if (!r) return className || style ? <div className={className} style={style}>{children}</div> : <>{children}</>;
     return <div {...r.attrs} {...extra} style={{ ...r.style, ...style }} className={cn(r.className, className)}>{children}</div>;
 }
 

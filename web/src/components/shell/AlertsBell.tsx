@@ -6,17 +6,19 @@ import { Bell } from 'lucide-react';
 
 import { cn } from '@/lib/cn';
 import { BRAND_NAME } from '@/lib/brand';
+import { FEATURES } from '@/lib/features';
 import { isPushEnabled, sendBrowserNotification } from '@/lib/pushNotifications';
 import { useAlerts } from '@/lib/useDashboardData';
 import { Button } from '@/components/ui/Button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/Popover';
 import { Tooltip } from '@/components/ui/Tooltip';
+import { siteHref } from './nav';
 import { useCurrentSite } from './useCurrentSite';
 import { useWorkspace } from './workspaceContext';
 
 type AlertItem = { id: string | number; title?: string; metric?: string; severity?: string };
 
-/** Alerts bell with a popover list; each alert opens Ask with a question about it. */
+/** Alerts bell with a popover list; each alert opens Ask with a question about it (the site's Search page while Ask is off). */
 export function AlertsBell() {
     const [open, setOpen] = useState(false);
     const { site } = useCurrentSite();
@@ -43,15 +45,20 @@ export function AlertsBell() {
             <span className="relative inline-flex">
                 <Tooltip content="Alerts">
                     <PopoverTrigger asChild>
-                        <Button variant="ghost" iconOnly icon={Bell} aria-label={urgent > 0 ? `Alerts (${urgent} active)` : 'Alerts'} />
+                        {/* A white tile, with the count on its corner when something needs a look. */}
+                        <Button variant="secondary" iconOnly icon={Bell} aria-label={urgent > 0 ? `Alerts (${urgent} active)` : 'Alerts'} />
                     </PopoverTrigger>
                 </Tooltip>
-                {urgent > 0 ? <span aria-hidden className="pointer-events-none absolute top-2 right-2 size-2 rounded-full bg-down ring-2 ring-canvas" /> : null}
+                {urgent > 0 ? (
+                    <span aria-hidden className="pointer-events-none absolute -top-1.5 -right-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-canvas bg-down px-1 text-[10px] leading-none font-extrabold text-white tabular-nums">
+                        {urgent > 9 ? '9+' : urgent}
+                    </span>
+                ) : null}
             </span>
-            <PopoverContent align="end" className="w-80 max-w-[calc(100vw-16px)] p-0" aria-label="Alerts">
-                <div className="flex items-center justify-between border-b border-border-subtle px-4 py-2.5">
-                    <span className="text-body-sm font-medium text-fg">Alerts</span>
-                    {alertCount > 0 ? <span className="text-meta text-fg-muted tabular-nums">{alertCount} active</span> : null}
+            <PopoverContent align="end" className="w-80 max-w-[calc(100vw-16px)] overflow-hidden p-0" aria-label="Alerts">
+                <div className="flex items-baseline justify-between border-b border-border-subtle px-4 pt-3.5 pb-3">
+                    <span className="text-title-sm text-fg">Alerts</span>
+                    {alertCount > 0 ? <span className="num text-[11px] text-fg-muted">{alertCount} active</span> : null}
                 </div>
                 <div className="max-h-[340px] overflow-y-auto">
                     {list.length === 0 ? (
@@ -61,18 +68,20 @@ export function AlertsBell() {
                         </div>
                     ) : list.slice(0, 10).map((a) => {
                         const prompt = `${a.title}${a.metric ? ` — ${a.metric}` : ''}. Investigate why and recommend the next move.`;
+                        // With Ask off an alert opens the site's Search page, where these numbers live.
+                        const href = FEATURES.ask ? `/dashboard/ask?q=${encodeURIComponent(prompt)}` : site ? siteHref(site.host, 'search') : '/dashboard';
                         return (
                             <Link
                                 key={a.id}
-                                href={`/dashboard/ask?q=${encodeURIComponent(prompt)}`}
+                                href={href}
                                 onClick={() => setOpen(false)}
                                 className="flex items-start gap-2.5 border-b border-border-subtle px-4 py-2.5 last:border-0 hover:bg-subtle"
                             >
                                 <span aria-hidden className={cn('mt-1.5 size-1.5 shrink-0 rounded-full', a.severity === 'critical' ? 'bg-down' : a.severity === 'warning' ? 'bg-warn' : a.severity === 'success' ? 'bg-up' : 'bg-fg-faint')} />
                                 <span className="min-w-0">
-                                    <span className="block text-body-sm font-medium text-fg">{a.title}</span>
+                                    <span className="block text-body-sm font-semibold text-fg">{a.title}</span>
                                     {a.metric ? <span className="block text-meta text-fg-muted tabular-nums">{a.metric}</span> : null}
-                                    <span className="mt-0.5 block text-meta text-fg-muted">Ask AI about it →</span>
+                                    <span className="link-brand mt-1 inline-block text-meta">{FEATURES.ask ? 'Ask AI about it' : site ? 'Open Search' : 'Open portfolio'}</span>
                                 </span>
                             </Link>
                         );

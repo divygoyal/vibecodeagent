@@ -4,6 +4,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { RotateCw, Sparkles } from 'lucide-react';
 
+import { FEATURES } from '@/lib/features';
 import { Banner } from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
 import { LinkSource } from './LinkSource';
@@ -47,6 +48,8 @@ export function AskButton({ prompt, site, label = 'Ask AI', from, size = 'sm', v
     prompt: string; site: { ga4?: string | null; gsc?: string | null }; label?: string; from?: string;
     size?: 'sm' | 'md'; variant?: 'secondary' | 'ghost' | 'subtle';
 }) {
+    // Ask is switched off (lib/features.ts): every "Ask AI" button in the app goes with it.
+    if (!FEATURES.ask) return null;
     return (
         <Button asChild size={size} variant={variant} icon={Sparkles}>
             <Link href={askHref(prompt, site, from)} title="Opens Ask with this question (uses 1 message)">{label}</Link>

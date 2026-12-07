@@ -163,13 +163,13 @@ function Loaded({ rec, onRecord, openShare, tv, created, router }: { rec: Dashbo
             // Client report kit: cover as its own first page, credits in the footer.
             const cs = getComputedStyle(exportRef.current);
             const tok = (name: string, fallback: string) => cssToHex(cs.getPropertyValue(name).trim(), fallback);
-            toast.promise(exportReportPdf(exportRef.current, { name: doc.name, dateLabel, theme: doc.theme, background: tok('--tc-canvas', '#f6f7f9'), ink: tok('--tc-fg', '#171a20'), muted: tok('--tc-fg-muted', '#636b78') }), { loading: 'Preparing PDF…', success: 'PDF downloaded', error: 'PDF export failed' });
+            toast.promise(exportReportPdf(exportRef.current, { name: doc.name, dateLabel, theme: doc.theme, background: tok('--tc-canvas', '#f2f3ef'), ink: tok('--tc-fg', '#0f1012'), muted: tok('--tc-fg-muted', '#5c6168') }), { loading: 'Preparing PDF…', success: 'PDF downloaded', error: 'PDF export failed' });
             return;
         }
         const bg = getComputedStyle(document.body).backgroundColor;
         const hex = (() => {
             const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(bg);
-            return m ? `#${[m[1], m[2], m[3]].map((n) => Number(n).toString(16).padStart(2, '0')).join('')}` : '#f6f7f9';
+            return m ? `#${[m[1], m[2], m[3]].map((n) => Number(n).toString(16).padStart(2, '0')).join('')}` : '#f2f3ef';
         })();
         toast.promise(exportDashboardToPDF(exportRef.current, { dashboardName: doc.name, dateRangeLabel: dateLabel, companyName: brandCompanyName(doc.theme) ?? undefined, backgroundColor: hex }), { loading: 'Preparing PDF…', success: 'PDF downloaded', error: 'PDF export failed' });
     }, [doc, dateLabel]);

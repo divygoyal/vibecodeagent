@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 
-import { cn } from '@/lib/cn';
+import { cn, cnOver } from '@/lib/cn';
 import { Button } from './Button';
 import { Popover, PopoverContent, PopoverTrigger } from './Popover';
 import { Select } from './Select';
@@ -56,11 +56,10 @@ export function DateField({ value, onChange, min, max, ariaLabel, placeholder = 
                 <button
                     type="button"
                     aria-label={valid ? `${ariaLabel}: ${dayName(value)}` : ariaLabel}
-                    className={cn(
+                    className={cnOver([
                         'tc-control inline-flex h-8 min-w-0 flex-1 items-center gap-1.5 rounded-md border border-border bg-surface px-2 text-left text-body-sm transition-colors duration-120 hover:border-border-strong data-[state=open]:border-border-strong',
                         valid ? 'text-fg' : 'text-fg-muted',
-                        className,
-                    )}
+                    ], className)}
                 >
                     <CalendarDays aria-hidden size={14} strokeWidth={1.75} className="shrink-0 text-fg-muted" />
                     <span className="min-w-0 truncate">{valid ? dayLabel(value) : placeholder}</span>

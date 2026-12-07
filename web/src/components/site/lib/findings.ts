@@ -12,6 +12,51 @@ export interface Finding {
     tone: FindingTone;
 }
 
+export interface FindingParts {
+    /** The claim, split around its figure: "Users up " + "13.4%" + ".". `figure` is empty when there is none to mark. */
+    before: string;
+    figure: string;
+    after: string;
+    /**
+     * What the claim is measured against and what drove it, as a sentence of its own:
+     * "Compared with the previous 28 days, led by Organic Search (+2,741 users)." Empty when the finding has neither.
+     */
+    rest: string;
+}
+
+/** Where a finding's claim ends and its comparison starts. */
+function cutClaim(tail: string): { after: string; rest: string } {
+    for (const mark of [' vs ', ' since ']) {
+        const i = tail.indexOf(mark);
+        if (i >= 0) return { after: tail.slice(0, i), rest: tail.slice(i + 1) };
+    }
+    return { after: tail, rest: '' };
+}
+
+/** "vs previous 28 days, led by …" as a sentence: "Compared with the previous 28 days, led by …". */
+function restSentence(rest: string): string {
+    const r = rest.trim();
+    if (!r) return '';
+    return `${r.startsWith('vs ') ? `Compared with the ${r.slice(3)}` : `${r[0].toUpperCase()}${r.slice(1)}`}.`;
+}
+
+/**
+ * A finding as a headline and its caption, for the ink stage: the same words as `text`, cut at the comparison
+ * ("vs …", "since …"). The figure is the first number after "up", "down", "to", "at" or "is" ("13.4%", "0.1 pt",
+ * "17.3"), so "Average position improved from 17.5 to 17.3 vs previous 28 days." marks 17.3. Text that fits no
+ * pattern stays whole in `before`.
+ */
+export function findingParts(text: string): FindingParts {
+    const t = text.trim().replace(/\.$/, '');
+    const m = /^(.*?\b(?:up|down|to|at|is)\s)([−+]?\d[\d.,]*(?:\s?(?:%|pt\b|[KMB]\b))?)(.*)$/.exec(t);
+    if (m) {
+        const { after, rest } = cutClaim(m[3]);
+        return { before: m[1], figure: m[2], after: `${after}.`, rest: restSentence(rest) };
+    }
+    const { after, rest } = cutClaim(t);
+    return { before: `${after}.`, figure: '', after: '', rest: restSentence(rest) };
+}
+
 export interface Driver {
     label: string;
     cur: number;
@@ -269,7 +314,8 @@ export function ctrBenchmarkFinding(under: { potential: number }[], total: numbe
     const gain = under.reduce((a, b) => a + b.potential, 0);
     return {
         text: `${fmtFull(under.length)} of ${fmtFull(total)} queries get fewer clicks than usual for their position${gain > 0 ? `: about ${signed(gain)} clicks to win with better titles and snippets` : ''}.`,
-        tone: 'bad',
+        // Clicks to win, not a fall: a note (lime), so the coral stays for numbers that went down.
+        tone: 'info',
     };
 }
 

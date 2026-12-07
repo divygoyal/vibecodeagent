@@ -1,6 +1,6 @@
 import { computeDelta, deltaOptionsFor, type DeltaResult, type MetricFormat } from '@/lib/format';
 import { METRICS, type MetricKey } from '@/lib/metrics';
-import { cn } from '@/lib/cn';
+import { cn, cnOver, yieldTo } from '@/lib/cn';
 
 export interface MetricDeltaProps {
     current: number | null | undefined;
@@ -27,7 +27,7 @@ export interface MetricDeltaProps {
 /** Filled triangle, 8x7. Not a text glyph, so it renders the same everywhere. */
 export function DeltaArrow({ direction, className }: { direction: 'up' | 'down'; className?: string }) {
     return (
-        <svg aria-hidden width="8" height="7" viewBox="0 0 8 7" className={cn('shrink-0 fill-current', className)}>
+        <svg aria-hidden width="8" height="7" viewBox="0 0 8 7" className={cnOver(['shrink-0 fill-current'], className)}>
             {direction === 'up' ? <path d="M4 0 8 7H0z" /> : <path d="M4 7 0 0h8z" />}
         </svg>
     );
@@ -62,9 +62,8 @@ export function MetricDelta({ size = 'sm', comparisonLabel = 'versus previous pe
         <span
             title={d.state === 'change' && d.note ? (rank ? `Position ${d.note.charAt(0).toLowerCase()}${d.note.slice(1)}` : d.note) : undefined}
             className={cn(
-                'inline-flex shrink-0 items-center gap-0.5 font-medium tabular-nums whitespace-nowrap',
-                size === 'md' ? 'text-body-sm' : 'text-meta',
-                TONE_TEXT[tone],
+                // A caller's gap, weight, size or colour replaces these (the tiles set theirs bolder).
+                yieldTo(cn('inline-flex shrink-0 items-center gap-0.5 font-medium tabular-nums whitespace-nowrap', size === 'md' ? 'text-body-sm' : 'text-meta', TONE_TEXT[tone]), className),
                 className,
             )}
         >

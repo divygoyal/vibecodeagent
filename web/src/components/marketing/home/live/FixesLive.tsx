@@ -57,10 +57,11 @@ export function FixesLive({ data }: { data: LiveFixesRow }) {
                     </p>
                 ) : null}
                 {top.length ? (
-                    <ActionList className="-mx-5 -mb-5 border-t border-border-subtle">
+                    <ActionList>
                         {top.map((a, i) => (
                             <ActionRow
                                 key={a.id}
+                                rank={i + 1}
                                 action={a}
                                 site={data.site}
                                 defaultOpen={i === 0 && closed === 0}

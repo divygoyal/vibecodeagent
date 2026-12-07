@@ -6,8 +6,8 @@ import { cn } from '@/lib/cn';
 import { ConnectGoogleButton } from './ConnectGoogleButton';
 
 /**
- * The only large brand-colour block on the site (DESIGN 5.16). In dark mode it is a raised dark surface with a
- * brand line on top (a full emerald slab is the loudest thing on a near-black page).
+ * The closing block: an ink panel with a faint lime glow and the lime Connect Google button (in dark mode the
+ * ink token is a raised dark surface, so it still reads as a panel).
  */
 export function FinalCta({
     title = 'See every site you own on one screen.',
@@ -28,22 +28,22 @@ export function FinalCta({
     return (
         <section aria-labelledby="final-cta-title" className={cn('bg-canvas py-16 md:py-24', className)}>
             <div className="mx-auto max-w-[1200px] px-4 md:px-6">
-                <div className="rounded-panel bg-brand px-6 py-12 text-center text-brand-fg md:p-16 dark:border dark:border-border-subtle dark:bg-surface dark:text-fg dark:shadow-[inset_0_3px_0_var(--color-brand)]">
-                    <h2 id="final-cta-title" className="mx-auto max-w-[720px] text-balance text-[1.875rem] leading-9 font-semibold tracking-[-0.025em] md:text-display-sm">
+                <div className="rounded-[30px] bg-[radial-gradient(60%_120%_at_100%_0%,color-mix(in_srgb,var(--tc-accent)_16%,transparent)_0%,transparent_60%)] bg-ink px-6 py-12 text-center text-ink-fg md:p-16">
+                    <h2 id="final-cta-title" className="mx-auto max-w-[720px] text-balance text-[1.875rem] leading-9 font-semibold tracking-[-0.045em] text-white md:text-display-sm">
                         {title}
                     </h2>
-                    <p className="mx-auto mt-4 max-w-[640px] text-balance text-lead opacity-80 dark:text-fg-secondary dark:opacity-100">{description}</p>
+                    <p className="mx-auto mt-4 max-w-[640px] text-balance text-lead text-ink-fg-2">{description}</p>
                     <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
                         <ConnectGoogleButton
                             size="xl"
-                            variant="google"
+                            variant="accent"
                             mark
                             label={primaryLabel}
-                            className="w-full border-transparent sm:w-auto"
+                            className="w-full sm:w-auto"
                         />
                         <Link
                             href={secondary.href}
-                            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full px-6 text-body-lg font-medium text-brand-fg ring-1 ring-white/30 transition-colors duration-120 hover:bg-white/10 sm:w-auto dark:text-fg dark:ring-border-strong dark:hover:bg-subtle"
+                            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-[14px] bg-white/8 px-5 text-[15px] font-extrabold text-ink-fg ring-1 ring-white/15 transition-colors duration-120 hover:bg-white/14 sm:w-auto"
                         >
                             {secondary.label}
                             <ArrowRight aria-hidden size={18} strokeWidth={1.75} />

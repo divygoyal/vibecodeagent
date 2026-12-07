@@ -2,9 +2,10 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Gauge, LayoutDashboard, LayoutGrid, Menu, Sparkles, type LucideIcon } from 'lucide-react';
+import { Gauge, LayoutDashboard, LayoutGrid, Menu, Plug, Sparkles, type LucideIcon } from 'lucide-react';
 
 import { cn } from '@/lib/cn';
+import { CONNECT_AI_HREF, FEATURES } from '@/lib/features';
 import { siteHref } from './nav';
 import { useShell } from './ShellContext';
 import { useCurrentSite } from './useCurrentSite';
@@ -24,7 +25,7 @@ function Tab({ href, label, icon: Icon, active, onClick }: { href?: string; labe
     );
 }
 
-/** Bottom tab bar below 768px (DESIGN 3.1): Portfolio, Site, Ask, Dashboards, More. */
+/** Bottom tab bar below 768px (DESIGN 3.1): Portfolio, Site, Connect AI (or Ask, when it is on), Dashboards, More. */
 export function MobileTabBar() {
     const pathname = usePathname() ?? '';
     const { setNavOpen, setSwitcherOpen } = useShell();
@@ -42,7 +43,9 @@ export function MobileTabBar() {
                 icon={Gauge}
                 active={pathname.startsWith('/dashboard/s/')}
             />
-            <Tab href="/dashboard/ask" label="Ask" icon={Sparkles} active={pathname.startsWith('/dashboard/ask')} />
+            {FEATURES.ask
+                ? <Tab href="/dashboard/ask" label="Ask" icon={Sparkles} active={pathname.startsWith('/dashboard/ask')} />
+                : <Tab href={CONNECT_AI_HREF} label="Connect AI" icon={Plug} active={pathname.startsWith(CONNECT_AI_HREF)} />}
             <Tab href="/dashboard/dashboards" label="Dashboards" icon={LayoutDashboard} active={pathname.startsWith('/dashboard/dashboards')} />
             <Tab label="More" icon={Menu} onClick={() => setNavOpen(true)} />
         </nav>

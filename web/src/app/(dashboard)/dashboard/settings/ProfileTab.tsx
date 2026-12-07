@@ -14,6 +14,7 @@ import { fmtFull } from '@/lib/format';
 import { useCredits } from '@/lib/useDashboardData';
 import { useLocalStorageString } from '@/lib/useLocalStorage';
 import { BRAND_NAME } from '@/lib/brand';
+import { FEATURES } from '@/lib/features';
 import { useDemoSession } from '@/components/demo/useDemoSession';
 
 type SessionUser = { name?: string | null; email?: string | null; image?: string | null; provider?: string };
@@ -54,6 +55,8 @@ export function ProfileTab() {
                 )}
             </SettingsSection>
 
+            {/* Plans are switched off (lib/features.ts): the section stays only for an account that has a paid plan to see or cancel. */}
+            {FEATURES.plans || (plan && plan !== 'free') ? (
             <SettingsSection title="Plan" description="Everything in TrafficClaw is free. Paid plans only add Ask messages.">
                 <SettingsRow
                     title={
@@ -72,6 +75,7 @@ export function ProfileTab() {
                     control={<Button asChild variant="secondary" size="sm" trailingIcon={ArrowRight}><Link href="/dashboard/plan">Plan and billing</Link></Button>}
                 />
             </SettingsSection>
+            ) : null}
 
             {/* The shared demo user has no invite link worth sharing (round 7 audit #20). */}
             {demo ? null : <InviteSection email={user?.email ?? ''} />}

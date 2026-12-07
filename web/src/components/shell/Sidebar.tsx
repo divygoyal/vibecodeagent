@@ -7,6 +7,7 @@ import useSWR from 'swr';
 import { Gauge, PanelLeft, PanelLeftOpen, type LucideIcon } from 'lucide-react';
 
 import { cn } from '@/lib/cn';
+import { FEATURES } from '@/lib/features';
 import { messageBalance } from '@/lib/plans';
 import { useCredits } from '@/lib/useDashboardData';
 import { Tooltip } from '@/components/ui/Tooltip';
@@ -38,14 +39,15 @@ interface NavLinkProps {
 
 function NavLink({ href, label, icon: Icon, active, collapsed, badge, disabled, onClick }: NavLinkProps) {
     const cls = cn(
-        'group relative flex h-8 items-center gap-2.5 rounded-md text-body font-medium transition-colors duration-120 ease-standard pointer-coarse:h-11',
-        collapsed ? 'mx-auto w-10 justify-center' : 'mx-3 px-2',
-        active ? 'bg-brand-soft text-fg' : 'text-fg-secondary hover:bg-subtle hover:text-fg',
+        'group relative flex h-10 items-center gap-3 rounded-[13px] text-[14.5px] leading-5 font-semibold transition-colors duration-120 ease-standard pointer-coarse:h-11',
+        collapsed ? 'mx-auto w-10 justify-center' : 'mx-3 px-3',
+        // The current page is a filled ink pill (lime on dark), like a pressed key.
+        active ? 'bg-brand text-brand-fg shadow-xs' : 'text-fg-secondary hover:bg-subtle hover:text-fg',
         disabled && 'pointer-events-none opacity-50',
     );
     const inner = (
         <>
-            <Icon aria-hidden size={16} strokeWidth={1.75} className={cn('shrink-0', active ? 'text-brand-soft-fg' : 'text-fg-muted group-hover:text-fg')} />
+            <Icon aria-hidden size={18} strokeWidth={1.75} className={cn('shrink-0', active ? 'text-brand-fg' : 'text-fg-muted group-hover:text-fg')} />
             {collapsed ? null : <span className="min-w-0 flex-1 truncate">{label}</span>}
             {badge && badge > 0 ? (
                 collapsed
@@ -69,9 +71,9 @@ function NavLink({ href, label, icon: Icon, active, collapsed, badge, disabled, 
 function GroupLabel({ children, detail, collapsed }: { children: string; detail?: string | null; collapsed?: boolean }) {
     if (collapsed) return <div aria-hidden className="mx-auto my-3 h-px w-6 bg-border-subtle" />;
     return (
-        <p className="mt-5 mb-1 flex min-w-0 items-baseline gap-1.5 px-5 text-caption text-fg-muted">
-            <span className="shrink-0 tracking-[0.04em] uppercase">{children}</span>
-            {detail ? <span className="min-w-0 truncate normal-case" title={detail}>· {detail}</span> : null}
+        <p className="mt-6 mb-1.5 flex min-w-0 items-baseline gap-1.5 px-6 text-fg-muted">
+            <span className="eyebrow shrink-0">{children}</span>
+            {detail ? <span className="min-w-0 truncate text-caption" title={detail}>· {detail}</span> : null}
         </p>
     );
 }
@@ -86,17 +88,18 @@ function AiMeter({ collapsed, onNavigate }: { collapsed?: boolean; onNavigate?: 
         return <NavLink href="/dashboard/plan" label={`AI messages: ${b.total} left`} icon={Gauge} collapsed onClick={onNavigate} />;
     }
     return (
-        <Link href="/dashboard/plan" onClick={onNavigate} className="mx-3 block rounded-control bg-surface-sunken p-3 transition-colors duration-120 hover:bg-subtle">
+        // A small black card with a lime meter, the app's tile language (tile scope: styles/tokens.css).
+        <Link href="/dashboard/plan" onClick={onNavigate} className="tc-on-ink mx-3 block rounded-[16px] bg-ink p-3.5 transition-transform duration-120 hover:-translate-y-px motion-reduce:hover:translate-y-0">
             <span className="flex items-center justify-between gap-2">
-                <span className="text-meta text-fg-muted">AI messages</span>
-                <span className="text-meta font-medium text-brand-text">Get more</span>
+                <span className="eyebrow text-fg-muted">AI messages</span>
+                <span className="text-meta font-bold text-[var(--tc-lime-300)]">Get more</span>
             </span>
-            <span className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 text-body-sm font-medium text-fg tabular-nums">
+            <span className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5 text-body font-bold text-fg tabular-nums">
                 {b.bonus > 0 ? `${b.total} left` : `${b.total} of ${b.allowance} left`}
                 {b.bonus > 0 ? <span className="text-meta font-normal text-fg-muted">{b.fromPlan} + {b.bonus} bonus</span> : null}
             </span>
-            <span className="mt-2 block h-1 overflow-hidden rounded-full bg-subtle" aria-hidden>
-                <span className={cn('block h-full rounded-full', b.level === 'out' ? 'bg-down' : b.level === 'low' ? 'bg-warn' : 'bg-brand')} style={{ width: `${b.pct}%` }} />
+            <span className="mt-2.5 block h-1.5 overflow-hidden rounded-full bg-white/15" aria-hidden>
+                <span className={cn('block h-full rounded-full', b.level === 'out' ? 'bg-down' : b.level === 'low' ? 'bg-warn' : 'bg-[var(--tc-lime-300)]')} style={{ width: `${b.pct}%` }} />
             </span>
         </Link>
     );
@@ -136,9 +139,9 @@ export function Sidebar({ collapsed = false, inDrawer = false, onNavigate, local
 
     return (
         <nav aria-label="Main" className={cn('flex h-full min-h-0 flex-col', inDrawer && 'overflow-y-auto overscroll-contain')}>
-            <div className={cn('group/logo flex h-14 shrink-0 items-center', collapsed ? 'justify-center px-0' : 'gap-2 px-4')}>
-                <Link href="/dashboard" onClick={onNavigate} className="flex min-w-0 items-center gap-2 rounded-md" aria-label="Portfolio">
-                    <BrandMark size={24} />
+            <div className={cn('group/logo flex h-14 shrink-0 items-center', collapsed ? 'justify-center px-0' : 'gap-2 px-5')}>
+                <Link href="/dashboard" onClick={onNavigate} className="flex min-w-0 items-center gap-2.5 rounded-md" aria-label="Portfolio">
+                    <BrandMark size={28} />
                     {collapsed ? null : <Wordmark />}
                 </Link>
                 {!inDrawer && !collapsed ? (
@@ -203,8 +206,8 @@ export function Sidebar({ collapsed = false, inDrawer = false, onNavigate, local
             </div>
 
             <div className="shrink-0 border-t border-border-subtle pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-                {demo ? null : <AiMeter collapsed={collapsed} onNavigate={onNavigate} />}
-                <div className={cn('flex flex-col gap-0.5', !demo && 'mt-2')}>
+                {demo || !FEATURES.ask ? null : <AiMeter collapsed={collapsed} onNavigate={onNavigate} />}
+                <div className={cn('flex flex-col gap-0.5', !demo && FEATURES.ask && 'mt-2')}>
                     {bottomItems.map((item) => (
                         <NavLink
                             key={item.href}

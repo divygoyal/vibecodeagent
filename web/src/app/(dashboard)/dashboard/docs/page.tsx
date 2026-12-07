@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import {
-    BarChart3, LayoutDashboard, LayoutGrid, LifeBuoy, Plug, Rocket, Sparkles, Trophy, Gauge,
+    ArrowUpRight, BarChart3, LayoutDashboard, LayoutGrid, LifeBuoy, Plug, Rocket, Sparkles, Trophy, Gauge,
     type LucideIcon,
 } from 'lucide-react';
 
@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Kbd } from '@/components/ui/Kbd';
 import { BRAND_NAME } from '@/lib/brand';
+import { FEATURES } from '@/lib/features';
 
 /**
  * Docs (DESIGN 4.1): one page, one section per part of the app, with a short
@@ -32,7 +33,8 @@ const SECTIONS: Section[] = [
     { id: 'dashboards', label: 'Dashboards', icon: LayoutDashboard },
     { id: 'leaderboard', label: 'Leaderboard', icon: Trophy },
     { id: 'connect-ai', label: 'Connect AI', icon: Plug },
-    { id: 'ask', label: 'Ask', icon: Sparkles },
+    // The in-app Ask chat is switched off (lib/features.ts): its section goes with it.
+    ...(FEATURES.ask ? [{ id: 'ask', label: 'Ask', icon: Sparkles }] : []),
     { id: 'help', label: 'Help', icon: LifeBuoy },
 ];
 
@@ -43,6 +45,7 @@ export default function DocsPage() {
 
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-[200px_minmax(0,1fr)]">
                 <nav aria-label="On this page" className="lg:sticky lg:top-20 lg:self-start">
+                    <p aria-hidden className="eyebrow mb-2.5 px-2.5 text-fg-muted max-lg:hidden">On this page</p>
                     <ul className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0 lg:pb-0 [&::-webkit-scrollbar]:hidden">
                         {SECTIONS.map((s) => {
                             const Icon = s.icon;
@@ -50,7 +53,7 @@ export default function DocsPage() {
                                 <li key={s.id} className="shrink-0">
                                     <a
                                         href={`#${s.id}`}
-                                        className="flex h-8 items-center gap-2 rounded-control px-2.5 text-body-sm font-medium text-fg-muted transition-colors duration-120 hover:bg-subtle hover:text-fg"
+                                        className="flex h-8 items-center gap-2 rounded-full px-2.5 text-body-sm font-semibold text-fg-secondary transition-colors duration-120 hover:bg-subtle hover:text-fg"
                                     >
                                         <Icon aria-hidden size={14} strokeWidth={1.75} />
                                         {s.label}
@@ -62,17 +65,20 @@ export default function DocsPage() {
                 </nav>
 
                 <div className="flex min-w-0 max-w-[720px] flex-col gap-10">
-                    <DocSection id="getting-started" title="Getting started" lead={`${BRAND_NAME} puts every site you own on one screen. It is free; only Ask messages are paid.`}>
+                    <DocSection id="getting-started" title="Getting started" lead={`${BRAND_NAME} puts every site you own on one screen. ${FEATURES.ask ? 'It is free; only Ask messages are paid.' : 'It is free.'}`}>
                         <Steps
                             items={[
                                 ['Sign in with Google', 'We ask for read-only access to Search Console and Google Analytics. We can never change anything in your Google accounts.'],
                                 ['Review your sites', 'Setup lists every Search Console site and Analytics property you can open, and how they pair up. You do not have to pick one.'],
                                 ['Open your portfolio', 'One card per site with clicks, impressions, visitors and trends. Click a card to go deeper.'],
-                                ['Ask, build, share', 'Ask questions in plain English, build a dashboard, join the leaderboard or connect ChatGPT and Claude.'],
+                                FEATURES.ask
+                                    ? ['Ask, build, share', 'Ask questions in plain English, build a dashboard, join the leaderboard or connect ChatGPT and Claude.']
+                                    : ['Build, share, connect AI', 'Build a dashboard, list a site on the leaderboard, or connect ChatGPT and Claude to your numbers.'],
                             ]}
                         />
                         <Callout title="What is free">
-                            Portfolio, every site page, dashboards, the leaderboard and Connect AI have no limit on sites. You get 5 Ask messages to start; paid plans only add more Ask messages (see <Link className="underline underline-offset-2" href="/dashboard/plan">Plan</Link>).
+                            Portfolio, every site page, dashboards, the leaderboard and Connect AI have no limit on sites.
+                            {FEATURES.ask ? <> You get 5 Ask messages to start; paid plans only add more Ask messages (see <Link className="link-brand" href="/dashboard/plan">Plan</Link>).</> : null}
                         </Callout>
                     </DocSection>
 
@@ -98,7 +104,9 @@ export default function DocsPage() {
                                 'Traffic: Analytics reports (sources, audience, events, funnels, retention, journeys, realtime).',
                                 'Search: queries, pages, countries, devices and the opportunities hiding in them.',
                                 'Pages: Analytics and Search Console numbers for each page, merged.',
-                                'Actions: what to fix next, ranked, each with the evidence and a suggested fix.',
+                                FEATURES.actions
+                                    ? 'Actions: what to fix next, ranked, each with the evidence and a suggested fix.'
+                                    : 'Site audit (a button on Search): on-page checks and real-visitor speed for any page of the site.',
                             ]}
                         />
                         <p className="text-body text-fg-secondary">
@@ -137,13 +145,13 @@ export default function DocsPage() {
                             items={[
                                 'Sign in with your TrafficClaw account when the app asks. You approve access once and can revoke it at any time.',
                                 'Connected apps, when they were last used and personal API keys are listed on the Connect AI page.',
-                                'The connector is read only, free, and rate limited per account. It does not use your Ask messages.',
+                                `The connector is read only, free, and rate limited per account.${FEATURES.ask ? ' It does not use your Ask messages.' : ''}`,
                             ]}
                         />
                         <div><Button asChild variant="secondary" size="sm"><Link href="/dashboard/connect-ai">Open Connect AI</Link></Button></div>
                     </DocSection>
 
-                    <DocSection id="ask" title="Ask" lead="An analyst that reads your data and shows its work.">
+                    {FEATURES.ask ? <DocSection id="ask" title="Ask" lead="An analyst that reads your data and shows its work.">
                         <List
                             items={[
                                 'Ask uses live Analytics and Search Console data for the site named in the chip next to the box. Change the chip to ask about another site.',
@@ -153,8 +161,8 @@ export default function DocsPage() {
                             ]}
                         />
                         <Card padding="sm">
-                            <p className="text-body-sm font-medium text-fg">Questions to try</p>
-                            <ul className="mt-2 flex flex-col gap-1.5">
+                            <p className="eyebrow text-fg-muted">Questions to try</p>
+                            <ul className="mt-3 flex flex-col gap-1.5">
                                 {[
                                     'Why did my traffic change in the last 28 days?',
                                     'Which keywords are on page 2 that I can push to page 1?',
@@ -165,15 +173,16 @@ export default function DocsPage() {
                                     <li key={q}>
                                         <Link
                                             href={`/dashboard/ask?q=${encodeURIComponent(q)}&prefill=1`}
-                                            className="block rounded-control bg-surface-sunken px-3 py-2 text-body-sm text-fg-secondary transition-colors duration-120 hover:bg-subtle hover:text-fg"
+                                            className="group flex items-center justify-between gap-3 rounded-[12px] bg-surface-sunken px-3.5 py-2.5 text-body-sm font-medium text-fg transition-colors duration-120 hover:bg-subtle"
                                         >
                                             {q}
+                                            <ArrowUpRight aria-hidden size={15} className="shrink-0 text-fg-muted transition-transform duration-120 group-hover:translate-x-px group-hover:-translate-y-px group-hover:text-fg" />
                                         </Link>
                                     </li>
                                 ))}
                             </ul>
                         </Card>
-                    </DocSection>
+                    </DocSection> : null}
 
                     <DocSection id="help" title="Help" lead="Common questions.">
                         <Faq
@@ -212,9 +221,9 @@ function Steps({ items }: { items: [string, string][] }) {
         <ol className="flex flex-col gap-3">
             {items.map(([title, body], i) => (
                 <li key={title} className="flex items-start gap-3">
-                    <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-subtle text-meta font-medium text-fg-secondary tabular-nums">{i + 1}</span>
+                    <span className="num mt-px flex size-6 shrink-0 items-center justify-center rounded-full bg-ink text-[11px] font-semibold text-[var(--tc-lime-300)]">{i + 1}</span>
                     <div className="min-w-0">
-                        <p className="text-body font-medium text-fg">{title}</p>
+                        <p className="text-body font-bold text-fg">{title}</p>
                         <p className="mt-0.5 text-body text-fg-muted">{body}</p>
                     </div>
                 </li>
@@ -228,7 +237,7 @@ function List({ items }: { items: string[] }) {
         <ul className="flex flex-col gap-2.5">
             {items.map((item) => (
                 <li key={item} className="flex items-start gap-3 text-body-lg text-fg-secondary">
-                    <span aria-hidden className="mt-2.5 size-1.5 shrink-0 rounded-full bg-fg-faint" />
+                    <span aria-hidden className="mt-[9px] size-1.5 shrink-0 rounded-full bg-accent-deep" />
                     <span className="min-w-0">{item}</span>
                 </li>
             ))}
@@ -238,9 +247,9 @@ function List({ items }: { items: string[] }) {
 
 function Callout({ title, children }: { title: string; children: ReactNode }) {
     return (
-        <div className="rounded-card border border-border-subtle bg-surface-sunken p-4">
-            <p className="text-body font-medium text-fg">{title}</p>
-            <p className="mt-1 text-body text-fg-muted">{children}</p>
+        <div className="rounded-[16px] bg-accent-soft px-4 py-3.5">
+            <p className="text-body font-bold text-fg">{title}</p>
+            <p className="mt-1 text-body text-fg-secondary">{children}</p>
         </div>
     );
 }
@@ -249,8 +258,8 @@ function Faq({ items }: { items: [string, string][] }) {
     return (
         <div className="flex flex-col gap-2">
             {items.map(([q, a]) => (
-                <details key={q} className="group rounded-control border border-border-subtle bg-surface open:bg-surface-sunken">
-                    <summary className="flex cursor-pointer list-none items-start justify-between gap-3 px-4 py-3 text-body font-medium text-fg [&::-webkit-details-marker]:hidden">
+                <details key={q} className="group rounded-[16px] border border-border-subtle bg-surface shadow-xs open:shadow-none">
+                    <summary className="flex cursor-pointer list-none items-start justify-between gap-3 rounded-[16px] px-4 py-3 text-body font-bold text-fg [&::-webkit-details-marker]:hidden">
                         <span>{q}</span>
                         <span aria-hidden className="shrink-0 text-title-sm leading-none text-fg-muted transition-transform duration-120 group-open:rotate-45">+</span>
                     </summary>
