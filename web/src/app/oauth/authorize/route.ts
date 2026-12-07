@@ -3,6 +3,7 @@ import { mcpEnabled, notFoundResponse } from '@/lib/mcp/config';
 import { clientIp, hitLimit } from '@/lib/mcp/rateLimit';
 import { getSessionUser } from '@/lib/mcp/session';
 import { errorPage, issueCodeRedirect, validateAuthorizeParams } from '@/lib/oauth/authorize';
+import { isLoopbackHost } from '@/lib/oauth/primitives';
 import { csrfBinding, csrfCookieHeader, csrfCookieName, encodeTxn, newCsrfToken, readCookie } from '@/lib/oauth/txn';
 
 export const dynamic = 'force-dynamic';
@@ -23,7 +24,8 @@ export async function GET(req: Request) {
     if (!limit.ok) return errorPage('Too many requests', 'Please wait a minute and try again.', 429);
 
     const url = new URL(req.url);
-    const v = await validateAuthorizeParams(url.searchParams);
+    // On a host that is not this machine, Next.js has turned a 127.0.0.1 inside redirect_uri into "localhost".
+    const v = await validateAuthorizeParams(url.searchParams, !isLoopbackHost(url.hostname));
     if (!v.ok) return 'page' in v ? errorPage(v.page.title, v.page.message) : redirect(v.redirect);
     const r = v.request;
 

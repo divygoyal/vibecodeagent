@@ -7,7 +7,7 @@ import {
 import { clientIp, hitLimit, perIpLimit } from '@/lib/mcp/rateLimit';
 import { authenticateClient } from '@/lib/oauth/clientAuth';
 import { oauthError, oauthJson, publicPreflight, readFormOrJson } from '@/lib/oauth/metadata';
-import { normalizeResource, parseScope, randomToken, sha256Hex, verifyPkce } from '@/lib/oauth/primitives';
+import { normalizeResource, parseScope, randomToken, sameRedirectUri, sha256Hex, verifyPkce } from '@/lib/oauth/primitives';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -48,7 +48,7 @@ export async function POST(req: Request) {
         }
         const c = consumed.code;
         const redirectUri = form.get('redirect_uri');
-        if (redirectUri !== null && redirectUri !== c.redirect_uri) return failure('redirect_uri does not match the authorization request');
+        if (redirectUri !== null && !sameRedirectUri(redirectUri, c.redirect_uri)) return failure('redirect_uri does not match the authorization request');
         if (!verifyPkce(form.get('code_verifier'), c.code_challenge)) return failure('code_verifier does not match the code_challenge');
         const resource = form.has('resource') ? normalizeResource(form.get('resource'), audience) : c.resource;
         if (!resource || resource !== c.resource) return oauthError('invalid_target', 'resource does not match the authorization request');

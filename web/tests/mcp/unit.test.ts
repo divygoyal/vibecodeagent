@@ -5,7 +5,8 @@
  */
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { matchRedirectUri, classifyRedirectUri, normalizeResource, resolveScopes, s256, verifyPkce, isValidCodeChallenge } from '@/lib/oauth/primitives';
+import { NextRequest } from 'next/server';
+import { matchRedirectUri, classifyRedirectUri, isLoopbackHost, normalizeResource, resolveRedirectUri, resolveScopes, s256, sameRedirectUri, verifyPkce, isValidCodeChallenge } from '@/lib/oauth/primitives';
 import { isPrivateAddress } from '@/lib/oauth/ssrf';
 import { parseCimdDocument, verifiedClientName } from '@/lib/oauth/clients';
 import { csrfBinding, decodeTxn, encodeTxn } from '@/lib/oauth/txn';
@@ -60,6 +61,59 @@ describe('redirect URIs', () => {
         assert.equal(matchRedirectUri(reg, 'http://127.0.0.1:53682/other'), false);
         assert.equal(matchRedirectUri(['http://127.0.0.1/callback'], 'http://localhost:1/callback'), false);
         assert.equal(matchRedirectUri(reg, 'https://claude.ai@evil.example/'), false);
+    });
+    test('a hosted server puts back the 127.0.0.1 that Next.js rewrote to localhost', () => {
+        // What Next.js does to a request URL (next/dist/server/web/next-url.js): the first loopback literal becomes "localhost".
+        const NEXT = /(?!^https?:\/\/)(127(?:\.(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)){3}|\[::1\]|localhost)/;
+        const seenBy = (origin: string, redirectUri: string) =>
+            new URL(`${origin}/oauth/authorize?${new URLSearchParams({ redirect_uri: redirectUri })}`.replace(NEXT, 'localhost')).searchParams.get('redirect_uri') as string;
+        // On a hosted origin the literal inside redirect_uri is the first one; on localhost the host itself is.
+        assert.equal(seenBy('https://trafficclaw.com', 'http://127.0.0.1:33418/'), 'http://localhost:33418/');
+        assert.equal(seenBy('http://localhost:3000', 'http://127.0.0.1:33418/'), 'http://127.0.0.1:33418/');
+
+        // The framework itself, not only a copy of its pattern: a server bound to 0.0.0.0 (the Docker image) or reached
+        // by its domain hands the route a URL whose redirect_uri says "localhost"; a server on localhost does not.
+        // If an upgrade of Next.js changes this, the test says so and resolveRedirectUri can go.
+        const asRoute = (url: string) => new URL(new NextRequest(url).url);
+        for (const origin of ['http://0.0.0.0:3000', 'https://trafficclaw.com']) {
+            const u = asRoute(`${origin}/oauth/authorize?client_id=tcc_x&redirect_uri=${encodeURIComponent('http://127.0.0.1:33418/')}&state=s`);
+            assert.equal(u.searchParams.get('redirect_uri'), 'http://localhost:33418/', origin);
+            assert.equal(isLoopbackHost(u.hostname), false, `${origin}: the route knows it is hosted`);
+        }
+        const local = asRoute(`http://localhost:3000/oauth/authorize?redirect_uri=${encodeURIComponent('http://127.0.0.1:33418/')}`);
+        assert.equal(local.searchParams.get('redirect_uri'), 'http://127.0.0.1:33418/');
+        assert.equal(isLoopbackHost(local.hostname), true);
+
+        // An app that registered a 127.0.0.1 callback (VS Code style) and sent it: accepted as what it sent, any port.
+        const vscode = ['https://vscode.dev/redirect', 'http://127.0.0.1:33418/'];
+        assert.equal(resolveRedirectUri(vscode, seenBy('https://trafficclaw.com', 'http://127.0.0.1:33418/'), true), 'http://127.0.0.1:33418/');
+        assert.equal(resolveRedirectUri(['http://127.0.0.1/callback'], 'http://localhost:53682/callback', true), 'http://127.0.0.1:53682/callback');
+        assert.equal(resolveRedirectUri(['http://127.0.0.1:8976/callback?x=1'], 'http://localhost:8976/callback?x=1', true), 'http://127.0.0.1:8976/callback?x=1');
+        assert.equal(resolveRedirectUri(['http://127.0.0.1:33418'], 'http://localhost:33418', true), 'http://127.0.0.1:33418', 'no slash is added');
+        // Unchanged when the address already matches (an app that registered localhost keeps localhost).
+        assert.equal(resolveRedirectUri(['http://localhost/callback', 'http://127.0.0.1/callback'], 'http://localhost:9/callback', true), 'http://localhost:9/callback');
+        assert.equal(resolveRedirectUri(vscode, 'https://vscode.dev/redirect', true), 'https://vscode.dev/redirect');
+        // Still refused: another path or query, an https address, a host that is not registered at all.
+        assert.equal(resolveRedirectUri(vscode, 'http://localhost:33418/other', true), null);
+        assert.equal(resolveRedirectUri(['http://127.0.0.1/callback'], 'http://localhost:1/callback?x=1', true), null);
+        // An https loopback callback is an exact registration: the same port, only the name is put back.
+        assert.equal(resolveRedirectUri(['https://127.0.0.1:8976/callback'], 'https://localhost:8976/callback', true), 'https://127.0.0.1:8976/callback');
+        assert.equal(resolveRedirectUri(['https://127.0.0.1:8976/callback'], 'https://localhost:8977/callback', true), null);
+        assert.equal(resolveRedirectUri(vscode, 'http://evil.example/callback', true), null);
+        assert.equal(resolveRedirectUri(['https://a.example/cb'], 'http://localhost/cb', true), null);
+        // On a developer's own localhost nothing was rewritten, so nothing is put back: the strict rule stays.
+        assert.equal(resolveRedirectUri(['http://127.0.0.1/callback'], 'http://localhost:1/callback', false), null);
+        assert.equal(resolveRedirectUri(['http://127.0.0.1/callback'], 'http://127.0.0.1:1/callback', false), 'http://127.0.0.1:1/callback');
+
+        assert.ok(isLoopbackHost('localhost') && isLoopbackHost('127.0.0.1') && isLoopbackHost('[::1]') && !isLoopbackHost('trafficclaw.com'));
+    });
+    test('the token endpoint treats the two names of the same loopback address as one', () => {
+        assert.equal(sameRedirectUri('https://claude.ai/api/mcp/auth_callback', 'https://claude.ai/api/mcp/auth_callback'), true);
+        assert.equal(sameRedirectUri('http://127.0.0.1:8976/callback', 'http://localhost:8976/callback'), true);
+        assert.equal(sameRedirectUri('http://127.0.0.1:8976/callback', 'http://localhost:8977/callback'), false, 'the port is part of it');
+        assert.equal(sameRedirectUri('http://127.0.0.1:8976/callback', 'http://localhost:8976/other'), false);
+        assert.equal(sameRedirectUri('https://a.example/cb', 'https://a.example/cb/'), false);
+        assert.equal(sameRedirectUri('https://localhost:1/cb', 'https://127.0.0.1:1/cb'), false, 'only plain-http loopback');
     });
 });
 

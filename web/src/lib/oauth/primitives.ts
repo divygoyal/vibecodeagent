@@ -97,6 +97,61 @@ export function matchRedirectUri(registered: readonly string[], presented: strin
     });
 }
 
+/** A host name that means "this machine" (as `URL.hostname` gives it, so IPv6 keeps its brackets). */
+export function isLoopbackHost(hostname: string): boolean {
+    return LOOPBACK_HOSTS.has(hostname.toLowerCase());
+}
+
+/**
+ * The redirect address an app really sent to the authorization endpoint, or null when it is not one of its own.
+ *
+ * Next.js rewrites the first loopback literal of a request URL (127.x.x.x or [::1]) to "localhost" while parsing it
+ * (NextURL's parseURL). On a server whose own host is not loopback, that first literal is the one inside
+ * `redirect_uri`: an app that registered and sent http://127.0.0.1:33418/ reaches this code as
+ * http://localhost:33418/. Matched as it stands it was refused ("Redirect address not allowed"), which broke every
+ * app with a 127.0.0.1 callback on the hosted servers while the same flow passed on a developer's localhost.
+ *
+ * So when `hosted` and the address does not match as presented, but it is a loopback address on "localhost" and the
+ * app registered a loopback address on an IP with the same scheme, path and query, the IP form is what the app sent.
+ * It is returned character for character with only the host put back, because the code is bound to this string and
+ * the app repeats its own at the token endpoint. Both names are the user's own machine, so nothing new is trusted.
+ */
+export function resolveRedirectUri(registered: readonly string[], presented: string, hosted: boolean): string | null {
+    if (matchRedirectUri(registered, presented)) return presented;
+    if (!hosted) return null;
+    // An exact registration that differs only in the loopback name (an https://127.0.0.1 callback, say): the registered string.
+    for (const r of registered) {
+        if (r.replace(/^(https?:\/\/)(127\.0\.0\.1|\[::1\])(?=[:/?]|$)/i, '$1localhost') === presented) return r;
+    }
+    const p = classifyRedirectUri(presented);
+    if (!p.ok || p.kind !== 'loopback' || p.host !== 'localhost') return null;
+    const pu = new URL(presented);
+    for (const r of registered) {
+        const rc = classifyRedirectUri(r);
+        if (!rc.ok || rc.kind !== 'loopback' || rc.host === 'localhost') continue;
+        const ru = new URL(r);
+        if (ru.protocol !== pu.protocol || ru.pathname !== pu.pathname || ru.search !== pu.search) continue;
+        const restored = presented.replace(/^(http:\/\/)localhost(?=[:/?]|$)/i, `$1${ru.hostname}`);
+        if (restored !== presented) return restored;
+    }
+    return null;
+}
+
+/**
+ * The same redirect address at the token endpoint: identical, or two loopback addresses that differ only in which
+ * name of the user's own machine they use (see resolveRedirectUri: an app that registered both names can still be
+ * matched on "localhost" at authorization and then repeat its 127.0.0.1 here). Port, path and query must agree.
+ */
+export function sameRedirectUri(a: string, b: string): boolean {
+    if (a === b) return true;
+    const ca = classifyRedirectUri(a);
+    const cb = classifyRedirectUri(b);
+    if (!ca.ok || !cb.ok || ca.kind !== 'loopback' || cb.kind !== 'loopback') return false;
+    const ua = new URL(a);
+    const ub = new URL(b);
+    return ua.protocol === ub.protocol && ua.port === ub.port && ua.pathname === ub.pathname && ua.search === ub.search;
+}
+
 export function redirectHostLabel(uri: string): string {
     const c = classifyRedirectUri(uri);
     return c.ok ? c.host : 'unknown';

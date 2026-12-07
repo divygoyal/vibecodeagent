@@ -6,7 +6,7 @@
 import { adminStore } from '@/lib/mcp/adminStore';
 import { AUTH_CODE_PREFIX, AUTH_CODE_TTL_S, resourceUrl, SCOPE_READ, SUPPORTED_SCOPES } from '@/lib/mcp/config';
 import { ClientError, getClient, type ClientInfo } from './clients';
-import { isValidCodeChallenge, matchRedirectUri, normalizeResource, randomToken, resolveScopes, sha256Hex } from './primitives';
+import { isValidCodeChallenge, normalizeResource, randomToken, resolveRedirectUri, resolveScopes, sha256Hex } from './primitives';
 import { clientRedirect } from './txn';
 
 export interface AuthorizeRequest {
@@ -26,7 +26,11 @@ export type AuthorizeValidation =
     /** Request problem with a trusted redirect: send the error back to the client. */
     | { ok: false; redirect: string };
 
-export async function validateAuthorizeParams(params: URLSearchParams): Promise<AuthorizeValidation> {
+/**
+ * `hosted`: the request came in on a host that is not this machine (the route passes it). Only then can Next.js have
+ * rewritten a 127.0.0.1 inside `redirect_uri` to "localhost", and only then is that undone (resolveRedirectUri).
+ */
+export async function validateAuthorizeParams(params: URLSearchParams, hosted = false): Promise<AuthorizeValidation> {
     const clientId = params.get('client_id');
     let client: ClientInfo;
     try {
@@ -36,16 +40,16 @@ export async function validateAuthorizeParams(params: URLSearchParams): Promise<
         return { ok: false, page: { title: 'This app could not be identified', message: `${message}. Start the connection again from your AI app.` } };
     }
 
-    let redirectUri = params.get('redirect_uri');
-    if (!redirectUri && client.redirect_uris.length === 1) redirectUri = client.redirect_uris[0];
-    if (!redirectUri || !matchRedirectUri(client.redirect_uris, redirectUri)) {
+    const presented = params.get('redirect_uri') || (client.redirect_uris.length === 1 ? client.redirect_uris[0] : null);
+    const redirectUri = presented ? resolveRedirectUri(client.redirect_uris, presented, hosted) : null;
+    if (!redirectUri) {
         return { ok: false, page: { title: 'Redirect address not allowed', message: 'The app asked to send you to an address it has not registered, so TrafficClaw stopped here. Start the connection again from your AI app.' } };
     }
 
     const state = params.get('state');
     const fail = (error: string, description: string) => ({
         ok: false as const,
-        redirect: clientRedirect(redirectUri as string, { error, error_description: description, state }),
+        redirect: clientRedirect(redirectUri, { error, error_description: description, state }),
     });
 
     if (params.get('response_type') !== 'code') return fail('unsupported_response_type', 'response_type must be code');
@@ -96,7 +100,7 @@ function escapeHtml(s: string): string {
 
 export function errorPage(title: string, message: string, status = 400): Response {
     const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)} · TrafficClaw</title>
-<style>:root{color-scheme:light dark;--bg:#fafafa;--fg:#18181b;--muted:#52525b;--card:#fff;--line:#e4e4e7}@media (prefers-color-scheme:dark){:root{--bg:#09090b;--fg:#f4f4f5;--muted:#a1a1aa;--card:#18181b;--line:#27272a}}
+<style>:root{color-scheme:light;--bg:#f2f3ef;--fg:#0f1012;--muted:#5c6168;--card:#fff;--line:#e2e4de}
 body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--fg);display:grid;min-height:100vh;place-items:center;padding:16px;box-sizing:border-box}
 main{max-width:440px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px}h1{font-size:18px;margin:0 0 8px}p{margin:0;color:var(--muted)}</style></head>
 <body><main><h1>${escapeHtml(title)}</h1><p>${escapeHtml(message)}</p></main></body></html>`;
