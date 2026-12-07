@@ -2,197 +2,181 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+> Companion doc: **`AGENTS.md`** (same directory) holds the day-to-day coding conventions — imports, naming, formatting, error handling, file placement, and the verification ladder. This file covers the big-picture architecture; read both.
+
 ## Project Overview
 
-ClawBot/TrafficClaw is a multi-service AI-powered SEO & Analytics platform. The primary development focus is the **`web/`** directory (Next.js dashboard). Other services (admin API, watchdog, nginx) are orchestrated via Docker Compose.
+ClawBot / **TrafficClaw** is a multi-service, AI-powered SEO & Analytics platform. Most product work happens in **`web/`** (Next.js dashboard). A FastAPI **`admin/`** service owns the database, OAuth tokens, and per-user Docker container lifecycle. Everything is orchestrated by `docker-compose.yml`.
+
+> **Repo nesting:** the actual project lives in `vibecodeagent/vibecodeagent/` (its own git repo, where this file is). The outer `vibecodeagent/` folder is just a wrapper. Run all commands from this inner directory.
 
 ## Commands
 
-All commands run from `web/`:
-
+Web (run from `web/`):
 ```bash
 cd web
-npm run dev          # Start Next.js dev server (port 3000)
-npm run build        # Production build
-npm run lint         # ESLint check
-npx tsc --noEmit     # TypeScript type check
+npm run dev          # Next.js dev server (port 3000)
+npm run build        # production build
+npm run lint         # eslint .
+npx tsc --noEmit     # TypeScript type check (no single-file tsc mode)
+npx eslint src/path/to/file.tsx   # targeted lint for one file
+npm run eval:chat    # AI-chat integration eval (see below)
 ```
 
 Full stack (from project root):
 ```bash
-docker compose up --build     # All services: admin-api, web, watchdog, nginx
-docker compose up web          # Web only
+docker compose up --build      # admin-api, web, watchdog, nginx, leaderboard-cron (+ image builders)
+docker compose up web
+docker compose build web       # or: admin-api
 ```
 
-There is no test suite. No unit, integration, or E2E tests exist yet.
+Admin (from `admin/`):
+```bash
+pip install -r requirements.txt
+uvicorn main:app --reload --host 0.0.0.0 --port 8000   # or: python main.py
+python ../test_db.py            # ad hoc DB inspection (NOT a test suite)
+```
+
+### Test / eval status
+There is **no unit/integration/E2E framework** (no jest/vitest/pytest/playwright). The one automated check is **`npm run eval:chat`**: it POSTs scenarios to a live `/api/ai-chat`, reads the SSE stream, and grades answers with a Gemini-as-judge (`web/src/services/chat/__eval__/`). It needs a running dev server plus `EVAL_CHAT_SESSION_COOKIE` (a real NextAuth session cookie) and `GEMINI_API_KEY`/`GOOGLE_VERTEX_API_KEY` for the judge. Do **not** claim you "ran a test" via any other path. Default verification ladder: targeted ESLint → `npx tsc --noEmit` (for shared types/routes/helpers) → `npm run build` (for broad/dependency changes). See `AGENTS.md`.
 
 ## Architecture
 
 ### Multi-Service Layout
-
 ```
 vibecodeagent/
 ├── web/              # Next.js 16 dashboard (primary codebase)
-├── admin/            # FastAPI admin API (Python, port 8000)
-├── plugins/          # Node.js plugin packages (google-analytics, google-search-console, github-ghost)
-├── clawbot/          # Custom OpenClaw container image
-├── picoclaw/         # Picoclaw container image
-├── nginx/            # Reverse proxy config
-├── scripts/          # deploy.sh, setup.sh, maintenance.sh, provision_user.py
-├── templates/        # OpenClaw config templates
-├── config/           # Configuration files
-├── docs/             # Documentation
-├── Dockerfile.nanobot # Nanobot image build (LLM fallback wrapper)
+├── admin/            # FastAPI admin API (Python, port 8000) — DB owner
+│   ├── security/     # token_crypto (OAuth token encryption), github_app_jwt
+│   ├── services/     # github_app_tokens, brevo (email)
+│   └── migrations/   # manual migration scripts (NOT Alembic)
+├── plugins/          # Node packages executed by admin (google-analytics, google-search-console, github-ghost)
+├── clawbot/          # custom OpenClaw container image (GitHub CLI baked in)
+├── nginx/            # reverse proxy config (self-host path only)
+├── scripts/          # deploy/setup/maintenance + leaderboard-cron entrypoints
+├── templates/        # OpenClaw config templates for spawned bot workspaces
+├── Dockerfile.nanobot # nanobot image (LLM-fallback bot engine)
 └── docker-compose.yml
 ```
 
-**Docker services:** admin-api, web, watchdog, nginx, `clawbot-image` (builder), `nanobot-image` (LLM fallback wrapper). Startup order: admin-api (must pass healthcheck) → watchdog + web → nginx. All services communicate over the `clawbot-network` bridge. Admin API mounts the Docker socket to manage per-user ClawBot containers.
+**Docker services:** `admin-api`, `web`, `watchdog`, `nginx`, `leaderboard-cron` (alpine; hits `/api/cron/leaderboard-refresh` daily at 03:00 UTC, no external scheduler), plus `clawbot-image` and `nanobot-image` builders. Startup: admin-api (must pass healthcheck) → watchdog + web → nginx. All share the `clawbot-network` bridge. **admin-api mounts the Docker socket** to manage per-user bot containers.
 
-**Production domain:** `trafficclaw.com` (deployed on Coolify with Traefik, NOT the nginx config in this repo)
+**Per-user bot engine** (`User.bot_engine`): `openclaw` (default) or `nanobot` (LLM-fallback wrapper). Users get an isolated container reachable via Telegram; the watchdog auto-restarts unhealthy ones and alerts via Telegram.
+
+**Deployment:** production runs at **`trafficclaw.com`** on Coolify (Traefik) — NOT the bundled nginx. The compose file + nginx config are the self-host path (its default `NEXTAUTH_URL` is `agent.divygoyal.in`).
 
 ### Web App Structure (`web/src/`)
-
-**App Router** with route groups:
-- `app/(marketing)/` — Landing pages, public routes
-- `app/(dashboard)/dashboard/` — Authenticated dashboard (analytics, seo, intelligence, audit, bot, settings)
+App Router with route groups:
+- `app/(marketing)/` — landing, pricing, about, tools (free public SEO tools), x, reddit, leaderboard
+- `app/(dashboard)/dashboard/` — authenticated app: analytics (+ realtime, events, pages, sessions, journeys, retention, performance, goals, funnels), seo, audit, ai-chat, dashboards (custom builder), share, x-api, reddit-api, weekly, plan, support, settings, bot/setup
+- `app/share/[token]`, `app/embed/...`, `app/view/[token]` — public, token-authenticated pages (no session)
 - `app/api/` — API routes
 
-**Key API routes:**
-- `api/ai-chat` — AI chatbot with SSE streaming + Gemini function calling (the most complex route)
-- `api/analytics` — GA4 data fetching; `api/analytics/realtime` and `api/analytics/properties` sub-routes
-- `api/seo` — Google Search Console data; `api/seo/sites` sub-route
-- `api/seo-tools` — AI-powered SEO tool generation (schema, blog, keywords, linking)
-- `api/admin` — Admin operations
-- `api/alerts` — Anomaly alert system; `api/cron/daily-alerts` for scheduled runs
-- `api/audit` — Site audit
-- `api/contact` — Contact form
-- `api/container` — User container management
-- `api/credits` — Message credit system
-- `api/domain-overview` — SEMrush-like domain overview
-- `api/github` — GitHub integration
-- `api/insights` — Auto-generated insights
-- `api/provision` — User provisioning
-- `api/setup-bot` — Bot setup
-- `api/subscription` — Subscription management (cancel, etc.)
-- `api/superadmin` — Superadmin operations
-- `api/auth/register-provider` — Multi-provider OAuth registration
-- `api/webhooks/dodo` — Payment webhook
-- `api/embed/realtime` — Public (no session) embed realtime data, authenticated via embed token
-- `api/embed/tokens` — Authenticated embed token CRUD (create, list, revoke)
+**API routes by domain** (representative, not exhaustive):
+- `api/ai-chat` — the streaming AI analyst (see below). `api/ai-chat/interrupt`, `api/chat-store` for thread persistence.
+- `api/analytics/*` — GA4: overview, realtime, events, pages, sessions, journeys, retention, performance, intelligence, goals & funnels (with saved `*/definitions` CRUD), properties.
+- `api/seo/*` — Google Search Console: opportunities, cannibalization, schema-audit, winners-losers, psi, keyword/page-detail, mobile-gap, sites.
+- `api/dashboards/*` — custom dashboard CRUD, `[id]/widget-data`, share, duplicate, `public/[token]`.
+- `api/share/[token]/*` — public shared-dashboard data (overview stats/live/map/journey/top-*, umami dashboard/realtime).
+- `api/x-mentions`, `api/reddit-mentions` (+ `public/*` and `embed/*`) — social mention tracking + embeddable widgets; `api/social-embeds/tokens` for embed tokens.
+- `api/leaderboard/*`, `api/badges/[id]` — opt-in public traffic leaderboard; `api/cron/leaderboard-refresh`.
+- `api/embed/realtime` + `api/embed/tokens` — public realtime globe embed authenticated by embed token.
+- `api/github`, `api/github/repos`, `api/github-app/*`, `api/auth/github-app/*`, `api/site-repo-links` — GitHub OAuth + GitHub App.
+- `api/alerts` + `api/cron/daily-alerts`, `api/insights`, `api/audit`, `api/annotations`, `api/report/user-generate`, `api/support/*`, `api/credits`, `api/subscription/cancel`, `api/webhooks/dodo`, `api/container`, `api/provision`, `api/superadmin`, `api/user/workspace`, `api/contact`.
+
+Cron routes (`api/cron/*`) are gated by the `CRON_SECRET` header.
 
 **Code organization:**
-- `services/` — Business logic: `aiChatTools.ts` (tool declarations + execution for Gemini)
-- `lib/` — Shared utilities: `auth.ts` (NextAuth), `googleApi.ts` (OAuth tokens, GSC/GA4 APIs), `apiCache.ts` (in-memory TTL cache), `useDashboardData.ts` (SWR hook), `siteAudit.ts` (site audit logic), `chatUtils.ts`, `checkout.ts` (Dodo Payments checkout), `exportUtils.ts`, `github-auth.ts`, `pushNotifications.ts`, `urlValidation.ts`, `useKeyboardShortcuts.ts`, `alertEngine.ts`, `globeUtils.ts` (shared globe conversion: GA4 data → GlobeVisitor[] + activity feed)
-- `stores/` — Zustand stores: `analyticsFilterStore.ts` (dashboard filters), `chatStore.ts` (chat state)
-- `components/` — React components: `AIChatbot.tsx` (chat UI with streaming)
-- `types/` — Types are colocated in their respective lib/service files, not centralized here
+- `services/` — durable AI/data workflow logic. `aiChatTools.ts` = ~32 tool declarations + server-side execution. `services/chat/` = the chat pipeline (`personas/`, `planner.ts`, `critic.ts`, `__eval__/`).
+- `lib/` — shared helpers/hooks (~85 files), grouped by concern: auth (`auth.ts`), Google APIs (`googleApi.ts`), GenAI client (`googleGenAi.ts`), caching (`apiCache.ts` in-memory TTL), data hooks (`useDashboardData.ts` SWR), chat memory/state (`chatMemory.ts`, `chatThreadState.ts`, `chatSnapshot.ts`, `chatTelemetry.ts`, `questionFingerprint.ts`), dashboards (`dashboardBuilder.ts`, `widgetDataMapper.ts`), sharing (`shareOverview*.ts`, `umamiClient.ts`), social (`xMentions*.ts`, `redditMentions*.ts`), reports/PDF (`report*.ts`), email (`brevo.ts`), search (`braveSearch.ts`), `dataSources/` (psi/schema-audit/deploy-correlation batch fetchers).
+- `stores/` — Zustand: `analyticsFilterStore.ts`, `chatStore.ts`, `annotationStore.ts`, `dashboardBuilderStore.ts`.
+- `components/` — React UI (PascalCase), e.g. `AIChatbot.tsx`.
+- Types are **colocated** in their feature's lib/service file; there is no central `types/` dump.
 
-### Admin API (`admin/`)
+### The AI Chatbot — `api/ai-chat` (the centerpiece)
+A multi-pass pipeline, not a single LLM call. Per turn:
 
-FastAPI + Uvicorn with async SQLAlchemy 2.0 + aiosqlite (SQLite):
-- `main.py` — All REST endpoints (user CRUD, OAuth connections, container management, plugin execution)
-- `models.py` — SQLAlchemy models: `User`, `OAuthConnection`, `UsageLog`, `ContainerEvent`, `Alert`, `EmbedToken`
-- `docker_manager.py` — Container lifecycle (create, start, stop, destroy per-user ClawBot instances)
-- `watchdog.py` — Health monitoring service, auto-restarts unhealthy containers, Telegram alerts
-- `alerts.py` — Alert engine
-- `config.py` — Environment config
+1. **Context build** — GA4 + GSC dashboard data, an enriched snapshot (`chatSnapshot.ts`), and server-side **memory** are injected: durable user facts (`ChatFact`), a rolling thread summary, and semantically recalled past turns (`chatMemory.ts` — embeddings stored as JSON, brute-force cosine recall). Anti-repetition state (`ChatThreadState` + `questionFingerprint.ts`) demotes already-surfaced insights.
+2. **Intent classification** — a cheap LLM call (`classifyIntent`) emits one of ~11 `IntentLabel`s.
+3. **Persona resolution** — `resolvePersona(label)` (`services/chat/personas/index.ts`) returns a `Persona` bundling `systemPrompt`, `allowedTools` (shrinks hallucination surface), `plannerEnabled`, `criticEnabled`, `temperatureOverride`. 12 personas exist (`SEO_CONSULTANT`/`COACHING` are applied via fallback heuristics). Unknown → `DIAGNOSTIC`. Final prompt = `SHARED_PREAMBLE` + persona prompt + `SHARED_RULES` + memory/dashboard blocks.
+4. **Planner pre-pass** (`planner.ts`, plannerEnabled personas) — emits a structured JSON plan surfaced via a `plan_proposed` SSE event. Pre-flight only; never auto-executes.
+5. **Tool loop** — `generateContentStream` with function calling over `AI_CHAT_TOOL_DECLARATIONS`. `MAX_LOOPS = 8`. Tools run server-side (GSC/GA4/page audits/GitHub/SERP/cross-source/funnels/etc.); results feed back for the final answer. A model fallback chain (`CHAT_MODELS`) retries on a faster model.
+6. **Critic post-pass** (`critic.ts`, criticEnabled personas) — Flash-Lite scores the answer 0-5 on 7 axes (groundedness, completeness, format, specificity, numerical_sourcing, audience_alignment, one_thing_discipline) + cross-turn drift. On failure it returns ONE rewrite prompt fed back for a single corrective pass (no loop).
+7. **Persistence + telemetry** — thread/messages/facts/embeddings/state saved to the admin DB; telemetry events emitted best-effort.
 
-Database migrations are manual scripts in `admin/migrations/` (not Alembic).
+SSE event vocabulary: `status`, `source_loading`, `credits`, `intent`, `planning`/`plan_proposed`/`planning_done`, `text`, `tool_progress`, `tool_result`, `error`.
 
-### Plugin System (`plugins/`)
+**🔴 Critical Gemini gotcha:** when handling function calling, preserve the **raw** `chunk.candidates?.[0]?.content?.parts` objects (including `thoughtSignature`). Never manually reconstruct function-call parts — that strips the signature and causes 400 errors on Gemini 3+.
 
-Self-contained Node.js packages that the admin API executes for complex operations:
-- `google-analytics/` — GA4 data fetching
-- `google-search-console/` — GSC data fetching
-- `github-ghost/` — GitHub integration
+### Model provider — Vertex AI / Gemini 3.x
+All GenAI goes through `lib/googleGenAi.ts` (`getGoogleGenAIClient()`), which resolves a client in priority order: `GOOGLE_VERTEX_API_KEY` (Vertex Express) → Vertex project+location → `GEMINI_API_KEY` (AI Studio). Model constants: primary `gemini-3.5-flash`, fallback `gemini-3-flash-preview`, plus planner/light/legacy (`gemini-2.5-flash`) overrides — all env-tunable. Use `getGoogleGenAIText(res)` to extract text robustly. Brave Search (`braveSearch.ts`) backs the chat's web/SERP tools.
 
-Plugins follow a SKILL.md documentation format. They are pre-installed in the admin API Docker image.
+### Admin API (`admin/`) & Database
+Async FastAPI + SQLAlchemy 2.0 + `aiosqlite` (SQLite). `main.py` holds all REST endpoints; `docker_manager.py` owns container lifecycle; `watchdog.py` is a separate health-monitor process.
 
-### AI Chatbot Data Flow
+**OAuth tokens are encrypted at rest** — `OAuthConnection.access/refresh/id_token` use the `EncryptedToken` SQLAlchemy `TypeDecorator` (`security/token_crypto.py`), keyed by `OAUTH_TOKEN_ENC_KEY`. **GitHub App** support mints short-lived installation tokens via JWT (`security/github_app_jwt.py`, `services/github_app_tokens.py`). Transactional email via Brevo (`services/brevo.py`).
 
-The chatbot (`api/ai-chat`) is the most critical and complex route:
+`models.py` has ~25 models. Core: `User` (subscription, container, workspace selection, credits), `OAuthConnection`, `GitHubAppInstallation`, `SiteRepoLink`, `UsageLog`, `ContainerEvent`, `Alert`. Feature tables: `EmbedToken`, `SocialEmbedToken`, `SharedDashboard`, `CustomDashboard`, `AnalyticsGoal/FunnelDefinition`, `Annotation`, `ContactQuery`, `SupportMessage`, `LeaderboardEntry` (+ `LeaderboardStatsHistory`), `WeeklyDigest`. Chat-memory tables: `ChatThread`, `ChatMessage`, `ChatFact`, `ChatEmbedding`, `ChatFeedback`, `ChatThreadState`, `ChatTelemetryEvent`. Schema changes are **manual scripts** in `admin/migrations/`.
 
-1. Dashboard data (GA4 + GSC) is injected into the system prompt as context
-2. Gemini `generateContentStream` with function calling (13 tools: `get_search_performance`, `run_ga4_report`, `run_realtime_report`, `get_custom_dimensions`, `run_page_audit`, `calculate_revenue_impact`, `generate_content_strategy`, `analyze_keyword_clusters`, `compare_time_periods`, `find_cannibalization`, `suggest_internal_links`, `generate_meta_tags`)
-3. Streams responses via SSE (`data: {type, ...}\n\n`)
-4. Tool calls are executed server-side, results sent back to Gemini for final response
-5. Max 2 tool calls per conversation, max 3 loop iterations
+### Major web subsystems
+- **Custom dashboards** — drag-and-drop widget builder (`react-grid-layout` + `@dnd-kit`), per-widget data mapping, PDF export, optional public share/embed (`CustomDashboard`).
+- **Public sharing** — `share/[token]` pages backed by `api/share/[token]/*`, watermarked, no session required.
+- **Social mention tracking** — X/Twitter and Reddit mention feeds with public pages and embeddable widgets; `@upstash/redis` caches public lookups, with rate limiting (`publicMentionsRateLimit.ts`).
+- **Umami** — self-hosted Umami analytics integrated alongside GA4 (`umamiClient.ts`).
+- **Leaderboard / gamification** — opt-in GA4-verified public traffic leaderboard, badges, daily cron refresh, history sparklines.
+- **Weekly digests** — per-user weekly enriched snapshot + AI headline (`WeeklyDigest`, `weeklyDigestRunner.ts`).
+- **Reports** — AI-synthesized PDF reports (`report*.ts`, `@react-pdf/renderer`/`jspdf`), emailed via Brevo.
+- **Support** — single in-app message thread per user with admin replies + unread badges.
+- **Analytics deep-dives** — journeys/funnels rendered as Sankey diagrams (`@nivo/sankey`, `d3-sankey`).
 
-**Critical**: When handling Gemini 3+ function calling, raw Part objects from `chunk.candidates[0].content.parts` must be preserved (including `thoughtSignature`). Never manually reconstruct function call parts — this strips the signature and causes 400 errors.
-
-### Authentication
-
-NextAuth.js with dual OAuth providers:
-- **GitHub** — Primary login (`read:user user:email repo`)
+### Authentication & identity
+NextAuth.js, JWT strategy (30-day max age), **no Next.js middleware** — auth checked via `useSession()` (client) and `getServerSession(authOptions)` (API routes). Two providers:
+- **GitHub** — login (`read:user user:email repo`)
 - **Google** — Analytics/GSC access (`analytics.readonly webmasters.readonly`)
-- JWT strategy with 30-day max age
-- Google tokens stored in DB via admin API, refreshed via `getValidAccessToken()`
-- Multi-provider OAuth: `OAuthConnection` table supports GitHub, Google, WordPress connections per user
-- No Next.js middleware — auth is checked via `useSession()` client-side and `getServerSession()` in API routes
 
-**CRITICAL — User Identity Mapping:**
-- `session.user.id` (from `token.sub`) is the **OAuth provider ID** (GitHub ID string like `"12345678"`), NOT the database `User.id` (auto-increment integer like `1`, `2`, `3`)
-- When calling admin API endpoints that need a user reference, always pass `session.user.id` as a **string identifier** and use `get_user_by_identifier()` on the admin side to resolve the actual DB user
-- Never use `parseInt(session.user.id)` as a database user_id — it will silently create records with wrong foreign keys
-- Pattern: Web sends GitHub ID string → Admin API resolves via `get_user_by_identifier(db, identifier)` → gets `User.id` for DB operations
+Google tokens are stored in the DB via admin API and refreshed through `getValidAccessToken()`. The `OAuthConnection` table supports multiple providers (GitHub, Google, WordPress) per user.
 
-### Communication Between Services
+**🔴 CRITICAL — User identity mapping:**
+- `session.user.id` (from `token.sub`) is the **OAuth provider ID string** (e.g. GitHub ID `"12345678"`), NOT the DB `User.id` (auto-increment int).
+- The DB's **primary identity is now `email`**; `github_id` is legacy/optional.
+- Web sends the provider ID string to admin API → admin resolves the real user with **`get_user_by_identifier(db, identifier)`** (tries `github_id` → `OAuthConnection.provider_account_id` → email/id).
+- **Never `parseInt(session.user.id)` as a `user_id`** — it silently creates rows with wrong foreign keys.
 
-- Web → Admin API: REST calls using `ADMIN_API_URL` + `ADMIN_API_KEY` headers
-- Web → Google APIs: Direct calls using user's OAuth tokens
-- Web → Gemini: `@google/genai` SDK with `GEMINI_API_KEY`
-- Admin API manages Docker containers for per-user ClawBot instances
-- Admin API → Plugins: Executes Node.js plugin packages for data fetching
+### Service communication
+- Web → Admin API: REST with `ADMIN_API_URL` + `X-API-Key: ADMIN_API_KEY`.
+- Web → Google APIs: direct calls with the user's OAuth tokens.
+- Web → GenAI: `@google/genai` via `lib/googleGenAi.ts` (Vertex-first).
+- Admin API → Docker: manages per-user bot containers via the mounted socket.
+- Admin API → Plugins: executes Node packages for data fetching.
 
 ## Tech Stack
+- **Next.js 16.1**, **React 19.2**, **TypeScript 5** (strict). Path alias `@/*` → `./src/*`.
+- **Tailwind CSS 4** — no `tailwind.config.js`; theme via `@import`/`@theme` in `globals.css`. Dark default; light via `data-theme='light'`. zinc-950 base + emerald/cyan accents. Geist Sans/Mono.
+- State/data: **Zustand** (client state), **SWR** + **@tanstack/react-query** (both present), **nuqs** (URL query state).
+- GenAI: `@google/genai` (Vertex AI Gemini 3.x).
+- Viz: **Recharts**, **@nivo/sankey** + **d3-sankey/d3-shape** (journeys/funnels), **maplibre-gl** (maps), **cobe** + **ogl** (globe), **@number-flow/react** (animated counters), Framer Motion, Lucide.
+- Export/PDF: **@react-pdf/renderer**, **jspdf**, **html2canvas-pro**, **jszip**.
+- Payments **dodopayments**; HTML parsing **cheerio**; toasts **sonner**; markdown **react-markdown** + **remark-gfm**; caching **@upstash/redis**.
+- Admin: FastAPI, SQLAlchemy 2.0 async, aiosqlite, cryptography (token encryption), Brevo.
 
-- Next.js 16, React 19, TypeScript 5
-- Tailwind CSS 4 (dark theme default, emerald/cyan accent colors, CSS custom properties in `globals.css`)
-- Zustand for client state, SWR for data fetching
-- `@google/genai` SDK for Gemini API
-- Framer Motion for animations, Recharts for charts, Lucide for icons
-- `dodopayments` for payment processing, `cheerio` for HTML parsing (audits)
-- `sonner` for toast notifications, `react-markdown` + `remark-gfm` for markdown rendering
-- `mapbox-gl` for maps, `cobe` for globe visualization
-- Admin: FastAPI, SQLAlchemy 2.0 (async), aiosqlite
-
-## Subscription Tiers
-
-- **Free** — Basic access with limited resources
-- **Starter ($30/mo)** — Increased limits
-- **Pro ($50/mo)** — Full access with highest resource limits
-
-## Styling
-
-Tailwind CSS 4 — no `tailwind.config.js` (uses CSS `@import` and `@theme` in `globals.css`). Dark theme is the default. Light theme is activated via `data-theme='light'` attribute. Color palette uses zinc-950 background with emerald/cyan accents. Font: Geist Sans/Mono.
+## Subscription tiers
+`User.plan` ∈ `free`, `starter`, `growth`, `pro` — higher tiers raise container resources, message limits, and unlock plugins (GitHub, GSC/Analytics, custom rules). Checkout via Dodo Payments (`lib/checkout.ts`, `api/webhooks/dodo`). Pricing on the marketing pricing page.
 
 ## Environment Variables
-
-Required for web development (in `web/.env.local`):
+Web dev (`web/.env.local`):
 ```
-NEXTAUTH_SECRET=         # openssl rand -base64 32
-NEXTAUTH_URL=            # http://localhost:3000
-GOOGLE_CLIENT_ID=        # Google OAuth
-GOOGLE_CLIENT_SECRET=
-GITHUB_ID=               # GitHub OAuth
-GITHUB_SECRET=
-ADMIN_API_URL=           # http://localhost:8000
+NEXTAUTH_SECRET=            # openssl rand -base64 32
+NEXTAUTH_URL=              # http://localhost:3000
+GOOGLE_CLIENT_ID= / GOOGLE_CLIENT_SECRET=
+GITHUB_ID= / GITHUB_SECRET=
+ADMIN_API_URL=             # http://localhost:8000
 ADMIN_API_KEY=
-GEMINI_API_KEY=          # from aistudio.google.com
+# GenAI (Vertex-first; falls back to GEMINI_API_KEY)
+GOOGLE_VERTEX_API_KEY= / GOOGLE_GENAI_USE_VERTEXAI=true
+GOOGLE_CLOUD_PROJECT= / GOOGLE_CLOUD_LOCATION=global
+GOOGLE_GENAI_MODEL=gemini-3.5-flash / GOOGLE_GENAI_FALLBACK_MODEL=gemini-3-flash-preview
+GEMINI_API_KEY=            # AI Studio fallback
+CRON_SECRET=               # gates api/cron/* routes
+# optional: EVAL_CHAT_SESSION_COOKIE, EVAL_CHAT_BASE_URL (for npm run eval:chat)
 ```
-
-Additional for production/Docker (in `.env`):
-```
-MAX_USERS=50
-DEFAULT_RAM_LIMIT=256m
-DEFAULT_CPU_LIMIT=0.25
-DATA_DIR=/home/ubuntu/clawbot-data
-ADMIN_TELEGRAM_BOT_TOKEN=    # Watchdog Telegram alerts
-ADMIN_TELEGRAM_CHAT_ID=
-HEALTH_CHECK_INTERVAL=60
-MAX_RESTART_ATTEMPTS=3
-```
-
-## Path Alias
-
-`@/*` maps to `./src/*` (configured in tsconfig.json).
+Production/Docker (`.env`) adds: `OAUTH_TOKEN_ENC_KEY` (OAuth token encryption — required), GitHub App (`GITHUB_APP_ID`, `GITHUB_APP_CLIENT_ID/SECRET`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_SLUG`), `ADMIN_TELEGRAM_BOT_TOKEN`/`ADMIN_TELEGRAM_CHAT_ID`, `MAX_USERS`, `DEFAULT_RAM_LIMIT`, `DEFAULT_CPU_LIMIT`, `DATA_DIR`, `HEALTH_CHECK_INTERVAL`, `MAX_RESTART_ATTEMPTS`, plus Upstash Redis and Brevo keys.
